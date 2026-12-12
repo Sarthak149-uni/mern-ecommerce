@@ -1,6 +1,6 @@
 # MERN E-Commerce Platform
 
-A full-stack e-commerce application built with React, Vite, Redux Toolkit, Node.js, Express and MongoDB. It includes customer authentication, product discovery, shopping cart, saved delivery addresses, PayPal checkout, order history, reviews and administrative product/order management.
+A full-stack e-commerce application built with React, Vite, Redux Toolkit, Node.js, Express and MongoDB. It includes customer authentication, product discovery, shopping cart, saved delivery addresses, Cash on Delivery checkout, optional PayPal checkout, order history, reviews and administrative product/order management.
 
 > **Project status:** Core security and configuration hardening is in progress. Configure your own secrets and run the verification steps below before deployment. Do not use real customer payments until PayPal sandbox and database transaction flows have been tested end-to-end.
 
@@ -24,8 +24,9 @@ A full-stack e-commerce application built with React, Vite, Redux Toolkit, Node.
 - Browse, search and filter products.
 - Add products to a persistent cart and update quantities.
 - Save and manage delivery addresses.
-- Create an order using server-side product pricing.
-- Complete PayPal payment and view order history/details.
+- Place Cash on Delivery orders using server-side product pricing and transactional stock reservation.
+- Optionally complete PayPal sandbox checkout when valid credentials are configured.
+- View order history and details.
 - Submit product reviews for products in paid orders.
 
 ### Administration
@@ -58,7 +59,7 @@ mern-ecommerce/
 - Node.js 18 or newer
 - npm
 - MongoDB (a replica-set-enabled MongoDB deployment is required for the stock/order transaction used during payment confirmation)
-- PayPal sandbox application credentials for testing checkout
+- MongoDB deployment with replica-set support (MongoDB Atlas free tier is suitable for a student demo)
 - Cloudinary account for hosted product image uploads (optional until uploads are used)
 
 ## Local Development
@@ -78,7 +79,7 @@ npm install
 cp .env.example .env
 ```
 
-Edit `server/.env` and set at least `MONGODB_URI`, a long random `JWT_SECRET`, and `CLIENT_URL` (normally `http://localhost:5173`). For PayPal checkout, set `PAYPAL_MODE=sandbox`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_RETURN_URL` and `PAYPAL_CANCEL_URL`. The return/cancel URLs must point to the deployed frontend routes `/shop/paypal-return` and `/shop/paypal-cancel`. Configure Cloudinary values before using image uploads. Never commit `.env`.
+Edit `server/.env` and set at least `MONGODB_URI`, a long random `JWT_SECRET`, and `CLIENT_URL` (normally `http://localhost:5173`). Cash on Delivery works without payment-provider credentials. For optional PayPal sandbox checkout, set `PAYPAL_MODE=sandbox`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_RETURN_URL` and `PAYPAL_CANCEL_URL`. The return/cancel URLs must point to the deployed frontend routes `/shop/paypal-return` and `/shop/paypal-cancel`. Configure Cloudinary values before using image uploads. Never commit `.env`.
 
 Generate a strong secret locally:
 
@@ -156,7 +157,7 @@ npm run lint
 npm run build
 ```
 
-Also verify session restoration, rejected guest admin/cart/order calls, cross-account access denial, server-calculated totals, PayPal sandbox approval/capture, repeated callback handling, stock updates, and valid/invalid image upload behavior.
+Also verify session restoration, rejected guest admin/cart/order calls, cross-account access denial, server-calculated totals, COD order creation and stock updates, optional PayPal sandbox approval/capture, repeated callback handling, and valid/invalid image upload behavior.
 
 ## Deployment Checklist
 
@@ -164,7 +165,8 @@ Also verify session restoration, rejected guest admin/cart/order calls, cross-ac
 - [ ] Set a unique `JWT_SECRET`.
 - [ ] Set `CLIENT_URL` and frontend `VITE_API_URL`.
 - [ ] Configure HTTPS and production cookie settings.
-- [ ] Configure PayPal sandbox credentials and test full payment flows.
+- [ ] Test COD checkout, order history and stock updates.
+- [ ] Configure PayPal sandbox credentials only if enabling optional online checkout.
 - [ ] Configure Cloudinary for image uploads.
 - [ ] Create the administrator account through a trusted process.
 - [ ] Run lint/build and the complete security/payment test checklist.
@@ -176,3 +178,46 @@ Also verify session restoration, rejected guest admin/cart/order calls, cross-ac
 ## Repository
 
 [github.com/Sarthak149-uni/mern-ecommerce](https://github.com/Sarthak149-uni/mern-ecommerce)
+
+## Free-tier deployment (Vercel + Render + MongoDB Atlas)
+
+The repository includes a root-level `vercel.json` for the React/Vite frontend and a `render.yaml` Blueprint for the Express API.
+
+### 1. Create the database
+
+1. Create a free MongoDB Atlas cluster at [MongoDB Atlas](https://www.mongodb.com/atlas).
+2. Create a database user with a strong password.
+3. Allow the Render service to connect in Atlas Network Access. For a temporary student demo, you may use `0.0.0.0/0`; restrict this to trusted IP ranges when practical.
+4. Copy the Atlas connection string and replace its username, password and database name.
+
+### 2. Deploy the API on Render
+
+1. Create a new Blueprint from this GitHub repository at [Render](https://render.com/).
+2. Render reads `render.yaml` and creates the Node web service with `server/` as its root directory.
+3. Set the required secret environment values in the Render service:
+   - `MONGODB_URI`: Atlas connection string
+   - `JWT_SECRET`: a unique random secret (generate with the command above)
+   - `CLIENT_URL`: the exact Vercel production origin, e.g. `https://your-store.vercel.app`
+4. Set Cloudinary values only if product image uploads are enabled.
+5. Wait for the deployment health check at `/api/health` to pass and copy the Render service URL.
+
+### 3. Deploy the frontend on Vercel
+
+1. Import the same GitHub repository into [Vercel](https://vercel.com/).
+2. Keep the repository root as the project root; the checked-in `vercel.json` builds the `client/` application and configures SPA routing.
+3. Add the environment variable `VITE_API_URL` with the Render URL plus `/api`, e.g. `https://your-api.onrender.com/api`.
+4. Deploy and copy the production Vercel origin.
+5. Return to Render and set `CLIENT_URL` to that exact origin, then redeploy the API.
+
+### 4. Test the deployed application
+
+- Open `https://your-api.onrender.com/api/health` and confirm the database reports `connected`.
+- Register a customer, sign in, add a product to cart, add a delivery address and place a COD order.
+- Confirm the order appears in the account order history and the product stock decreases once.
+- Sign in as an administrator and test product/order management.
+- Test session persistence after refresh. Production cookies use `SameSite=None; Secure` by default; set `COOKIE_SAME_SITE=none` explicitly on Render.
+- If browser cookie restrictions prevent cross-site sessions, use a custom domain/proxy arrangement that serves the API under the same site as the frontend.
+
+### Important free-tier notes
+
+Render free web services may sleep after inactivity, causing a slow first request. Free-tier availability, quotas and policies can change. This deployment is intended for a portfolio/student demonstration, not a production store handling real customer data or payments.
