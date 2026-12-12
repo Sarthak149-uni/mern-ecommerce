@@ -22,8 +22,7 @@ const shoppingOrderSlice = createSlice({
       .addCase(createNewOrder.fulfilled, (state, action) => {
         state.isLoading = false;
         state.approvalURL = action.payload.approvalURL;
-        state.orderId = action.payload.orderId;
-        if (action.payload.orderId) sessionStorage.setItem("currentOrderId", JSON.stringify(action.payload.orderId));
+        state.orderId = action.payload.orderId || null;
       })
       .addCase(createNewOrder.rejected, (state) => { state.isLoading = false; state.approvalURL = null; state.orderId = null; })
       .addCase(getAllOrdersByUserId.pending, (state) => { state.isLoading = true; })
