@@ -1,13 +1,14 @@
 const express = require("express");
-
 const {
   addToCart,
   fetchCartItems,
   deleteCartItem,
   updateCartItemQty,
 } = require("../../controllers/shop/cart-controller");
+const { authMiddleware } = require("../../middleware/auth");
 
 const router = express.Router();
+router.use(authMiddleware);
 
 router.post("/add", addToCart);
 router.get("/get/:userId", fetchCartItems);
