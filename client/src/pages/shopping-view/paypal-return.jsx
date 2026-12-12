@@ -1,34 +1,71 @@
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { capturePayment } from "@/store/shop/order-slice";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 function PaypalReturnPage() {
   const dispatch = useDispatch();
   const location = useLocation();
-  const params = new URLSearchParams(location.search);
-  const paymentId = params.get("paymentId");
-  const payerId = params.get("PayerID");
+  const navigate = useNavigate();
+  const startedRef = useRef(false);
+  const [status, setStatus] = useState("processing");
+  const [message, setMessage] = useState("Confirming your payment with PayPal. Please keep this page open.");
 
   useEffect(() => {
-    if (paymentId && payerId) {
-      const orderId = JSON.parse(sessionStorage.getItem("currentOrderId"));
+    if (startedRef.current) return;
+    startedRef.current = true;
 
-      dispatch(capturePayment({ paymentId, payerId, orderId })).then((data) => {
-        if (data?.payload?.success) {
-          sessionStorage.removeItem("currentOrderId");
-          window.location.href = "/shop/payment-success";
-        }
-      });
+    const params = new URLSearchParams(location.search);
+    const paymentId = params.get("paymentId");
+    const payerId = params.get("PayerID");
+    let orderId = null;
+
+    try {
+      orderId = sessionStorage.getItem("currentOrderId");
+      if (orderId) orderId = JSON.parse(orderId);
+    } catch (_error) {
+      orderId = null;
     }
-  }, [paymentId, payerId, dispatch]);
+
+    if (!paymentId || !payerId || !orderId) {
+      setStatus("failed");
+      setMessage("We could not verify the PayPal return details. Your order has not been marked as paid.");
+      return;
+    }
+
+    dispatch(capturePayment({ paymentId, payerId, orderId }))
+      .unwrap()
+      .then((result) => {
+        if (!result?.success) throw new Error(result?.message || "Payment confirmation failed.");
+        sessionStorage.removeItem("currentOrderId");
+        setStatus("success");
+        setMessage("Your payment has been confirmed and your order is placed.");
+        navigate("/shop/payment-success", { replace: true });
+      })
+      .catch((error) => {
+        setStatus("failed");
+        setMessage(error?.message || error || "Payment confirmation failed. Please contact support before trying to pay again.");
+      });
+  }, [dispatch, location.search, navigate]);
 
   return (
-    <Card>
+    <Card className="mx-auto mt-10 w-full max-w-xl p-6">
       <CardHeader>
-        <CardTitle>Processing Payment...Please wait!</CardTitle>
+        <CardTitle>
+          {status === "processing" ? "Processing PayPal payment" : status === "success" ? "Payment confirmed" : "Payment confirmation needs attention"}
+        </CardTitle>
       </CardHeader>
+      <CardContent className="space-y-4">
+        <p role="status">{message}</p>
+        {status === "failed" ? (
+          <div className="flex flex-wrap gap-3">
+            <Button onClick={() => navigate("/shop/account")}>View my orders</Button>
+            <Button variant="outline" onClick={() => navigate("/shop/home")}>Continue shopping</Button>
+          </div>
+        ) : null}
+      </CardContent>
     </Card>
   );
 }
