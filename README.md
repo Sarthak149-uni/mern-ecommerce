@@ -1,67 +1,67 @@
 # MERN E-Commerce Platform
 
-A full-stack e-commerce application with a React storefront and an Express/MongoDB backend. The repository separates the customer-facing client from server-side APIs and includes shopping, account, order, and administration workflows.
+A full-stack e-commerce application built with React, Vite, Redux Toolkit, Node.js, Express and MongoDB. It includes customer authentication, product discovery, shopping cart, saved delivery addresses, PayPal checkout, order history, reviews and administrative product/order management.
 
-## Project Structure
-
-```
-mern-ecommerce/
-├── client/
-│   ├── src/
-│   │   ├── components/    # Authentication, shopping, admin and shared UI
-│   │   ├── config/
-│   │   ├── lib/
-│   │   ├── pages/
-│   │   │   ├── auth/
-│   │   │   ├── admin-view/
-│   │   │   └── shopping-view/
-│   │   └── store/         # Redux state
-│   └── package.json
-└── server/
-    ├── controllers/
-    ├── helpers/
-    ├── models/
-    ├── routes/
-    │   ├── admin/
-    │   ├── auth/
-    │   ├── common/
-    │   └── shop/
-    ├── server.js
-    └── package.json
-```
-
-## Implemented Application Areas
-
-The client routes and server route registrations show the following application areas:
-
-- User registration and login, with authentication state checked when the application loads.
-- Shopping pages for browsing/listing products, searching, checkout, account details and payment return/success flows.
-- Cart, address, order, product, search and review API route groups.
-- Admin pages and API routes for product and order management, plus feature management.
-- MongoDB/Mongoose data models for users, products, carts, addresses, orders, reviews and features.
-- Redux Toolkit for client-side state management.
-
-Payment-related client pages and PayPal return handling are present in the source. Configure and test payment credentials and provider flows before treating live payments as production-ready.
+> **Project status:** Core security and configuration hardening is in progress. Configure your own secrets and run the verification steps below before deployment. Do not use real customer payments until PayPal sandbox and database transaction flows have been tested end-to-end.
 
 ## Technology Stack
 
-| Area | Technologies |
+| Layer | Technologies |
 |---|---|
 | Frontend | React 18, Vite, React Router |
-| State management | Redux Toolkit, React Redux |
+| State | Redux Toolkit, React Redux |
 | UI | Tailwind CSS, Radix UI, Lucide React |
 | Backend | Node.js, Express |
 | Database | MongoDB, Mongoose |
-| Authentication / security libraries | JSON Web Token, bcryptjs, cookie-parser |
-| Other backend libraries | Axios, Cloudinary, Multer, PayPal REST SDK |
+| Authentication | JWT, bcryptjs, HttpOnly cookies |
+| Integrations | PayPal REST SDK, Cloudinary, Multer |
+| Server hardening | Helmet, CORS allowlist, rate limiting |
 
-## Prerequisites
+## Features
 
-- Node.js and npm
-- MongoDB instance (local or hosted)
-- Git
+### Customer
+- Register and sign in with hashed passwords and an HttpOnly session cookie.
+- Browse, search and filter products.
+- Add products to a persistent cart and update quantities.
+- Save and manage delivery addresses.
+- Create an order using server-side product pricing.
+- Complete PayPal payment and view order history/details.
+- Submit product reviews for products in paid orders.
 
-## Local Setup
+### Administration
+- Manage product listings and product images.
+- Review customer orders and update their fulfilment status.
+- Administrative product and order endpoints require a signed-in account with the admin role.
+
+## Repository Layout
+
+```text
+mern-ecommerce/
+├── client/                 # React + Vite storefront
+│   └── src/
+│       ├── components/
+│       ├── config/
+│       ├── pages/
+│       └── store/           # Redux state and async API actions
+└── server/
+    ├── controllers/
+    ├── helpers/             # PayPal and Cloudinary adapters
+    ├── middleware/          # Session and role authorization
+    ├── models/
+    ├── routes/
+    ├── .env.example
+    └── server.js
+```
+
+## Requirements
+
+- Node.js 18 or newer
+- npm
+- MongoDB (a replica-set-enabled MongoDB deployment is required for the stock/order transaction used during payment confirmation)
+- PayPal sandbox application credentials for testing checkout
+- Cloudinary account for hosted product image uploads (optional until uploads are used)
+
+## Local Development
 
 ### 1. Clone the repository
 
@@ -70,87 +70,109 @@ git clone https://github.com/Sarthak149-uni/mern-ecommerce.git
 cd mern-ecommerce
 ```
 
-### 2. Install frontend dependencies
+### 2. Configure the backend
+
+```bash
+cd server
+npm install
+cp .env.example .env
+```
+
+Edit `server/.env` and set at least `MONGODB_URI`, a long random `JWT_SECRET`, and `CLIENT_URL` (normally `http://localhost:5173`). For PayPal checkout, set `PAYPAL_MODE=sandbox`, `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET`. Configure Cloudinary values before using image uploads. Never commit `.env`.
+
+Generate a strong secret locally:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+### 3. Start the backend
+
+```bash
+npm run dev
+```
+
+The API listens on port `5000` by default. Check `http://localhost:5000/api/health` for API and database status.
+
+### 4. Start the frontend
+
+Open another terminal:
 
 ```bash
 cd client
 npm install
-```
-
-### 3. Install backend dependencies
-
-Open a second terminal:
-
-```bash
-cd mern-ecommerce/server
-npm install
-```
-
-### 4. Configure MongoDB
-
-Before starting the backend, open `server/server.js` and replace the placeholder connection string `db_url` in `mongoose.connect("db_url")` with your MongoDB connection string.
-
-Do not commit database credentials. For a production-ready setup, move the connection string into an environment variable and read it with a configuration module.
-
-### 5. Start the backend
-
-From the `server` directory:
-
-```bash
 npm run dev
 ```
 
-The server uses port `5000` by default (or the `PORT` environment variable if supplied).
+Vite normally serves the storefront at `http://localhost:5173`. For a hosted API, create `client/.env` with:
 
-### 6. Start the frontend
-
-From the `client` directory:
-
-```bash
-npm run dev
+```dotenv
+VITE_API_URL=https://your-api-domain.example/api
 ```
 
-Vite normally serves the client at `http://localhost:5173`.
+The default frontend API base is `http://localhost:5000/api`.
 
-## API Route Groups
-
-The Express application mounts these route prefixes:
+## API Groups
 
 | Prefix | Purpose |
 |---|---|
-| `/api/auth` | Authentication |
-| `/api/admin/products` | Admin product operations |
-| `/api/admin/orders` | Admin order operations |
-| `/api/shop/products` | Store product operations |
-| `/api/shop/cart` | Shopping cart |
-| `/api/shop/address` | Address management |
-| `/api/shop/order` | Customer orders |
+| `/api/health` | API/database health |
+| `/api/auth` | Registration, login, logout and session check |
+| `/api/admin/products` | Protected admin product management |
+| `/api/admin/orders` | Protected admin order management |
+| `/api/shop/products` | Store product browsing |
+| `/api/shop/cart` | Authenticated customer cart |
+| `/api/shop/address` | Authenticated delivery addresses |
+| `/api/shop/order` | Authenticated checkout and order history |
 | `/api/shop/search` | Product search |
-| `/api/shop/review` | Product reviews |
-| `/api/common/feature` | Shared feature operations |
+| `/api/shop/review` | Public review listing; authenticated review submission |
+| `/api/common/feature` | Shared feature endpoints |
 
-## Build the Frontend
+## Security and Configuration Notes
 
-From the `client` directory:
+- Secrets are read from environment variables. Do not add credentials to source files or commit a real `.env`.
+- The API only allows configured frontend origins. Set `CLIENT_URL` to the exact deployed origin; multiple origins can be comma-separated.
+- Authentication uses an HttpOnly cookie. In production, HTTPS is required for secure cookies. When frontend and API are on different sites, configure `COOKIE_SAME_SITE=none`, set `NODE_ENV=production`, and use HTTPS on both.
+- Admin endpoints check both authentication and the account role.
+- Cart, address, order and review handlers derive the acting user from the verified session.
+- Checkout calculates line prices and order totals from database product records.
+- PayPal capture executes the provider payment and checks provider response details before confirming the order. Stock is adjusted in a MongoDB transaction and repeated callbacks are guarded.
+- MongoDB transactions require a replica set; use MongoDB Atlas or a properly configured replica-set deployment for payment testing.
+- Public registration always creates a regular user. Promote an administrator only through a controlled database operation.
+- The PayPal integration uses the legacy `paypal-rest-sdk`. Treat it as a sandbox/demo integration until the provider API and full lifecycle are verified for your deployment.
+
+## Verification
 
 ```bash
+# Backend
+cd server
+npm install
+npm start
+
+# Frontend production checks
+cd ../client
+npm install
+npm run lint
 npm run build
 ```
 
-## Configuration and Security Notes
+Also verify session restoration, rejected guest admin/cart/order calls, cross-account access denial, server-calculated totals, PayPal sandbox approval/capture, repeated callback handling, stock updates, and valid/invalid image upload behavior.
 
-- Keep MongoDB connection strings, JWT secrets and payment credentials out of source control.
-- Configure CORS for the frontend origin used in your environment; the current server configuration allows `http://localhost:5173`.
-- The backend currently contains a placeholder MongoDB URI (`db_url`). Replace it before running.
-- Verify payment provider configuration and test the complete payment lifecycle in sandbox mode before deployment.
-- Review and configure production security, validation, error handling and deployment settings before using real customer data.
+## Deployment Checklist
+
+- [ ] Configure `MONGODB_URI` and replica-set transaction support.
+- [ ] Set a unique `JWT_SECRET`.
+- [ ] Set `CLIENT_URL` and frontend `VITE_API_URL`.
+- [ ] Configure HTTPS and production cookie settings.
+- [ ] Configure PayPal sandbox credentials and test full payment flows.
+- [ ] Configure Cloudinary for image uploads.
+- [ ] Create the administrator account through a trusted process.
+- [ ] Run lint/build and the complete security/payment test checklist.
 
 ## Author
 
-**Sarthak Uniyal**
-
-- GitHub: [Sarthak149-uni](https://github.com/Sarthak149-uni)
+**Sarthak Uniyal** — [GitHub](https://github.com/Sarthak149-uni)
 
 ## Repository
 
-[https://github.com/Sarthak149-uni/mern-ecommerce](https://github.com/Sarthak149-uni/mern-ecommerce)
+[github.com/Sarthak149-uni/mern-ecommerce](https://github.com/Sarthak149-uni/mern-ecommerce)
