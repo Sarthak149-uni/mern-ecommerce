@@ -12,10 +12,13 @@ export const getOrderDetails = createAsyncThunk("/order/getOrderDetails", async 
 const shoppingOrderSlice = createSlice({
   name: "shoppingOrderSlice",
   initialState,
-  reducers: { resetOrderDetails: (state) => { state.orderDetails = null; } },
+  reducers: {
+    resetOrderDetails: (state) => { state.orderDetails = null; },
+    resetCheckout: (state) => { state.approvalURL = null; state.orderId = null; state.isLoading = false; },
+  },
   extraReducers: (builder) => {
     builder
-      .addCase(createNewOrder.pending, (state) => { state.isLoading = true; })
+      .addCase(createNewOrder.pending, (state) => { state.isLoading = true; state.approvalURL = null; state.orderId = null; })
       .addCase(createNewOrder.fulfilled, (state, action) => {
         state.isLoading = false;
         state.approvalURL = action.payload.approvalURL;
@@ -31,5 +34,5 @@ const shoppingOrderSlice = createSlice({
       .addCase(getOrderDetails.rejected, (state) => { state.isLoading = false; state.orderDetails = null; });
   },
 });
-export const { resetOrderDetails } = shoppingOrderSlice.actions;
+export const { resetOrderDetails, resetCheckout } = shoppingOrderSlice.actions;
 export default shoppingOrderSlice.reducer;
