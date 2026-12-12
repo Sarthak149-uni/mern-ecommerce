@@ -25,7 +25,7 @@ function PaypalReturnPage() {
     try {
       orderId = sessionStorage.getItem("currentOrderId");
       if (orderId) orderId = JSON.parse(orderId);
-    } catch (_error) {
+    } catch {
       orderId = null;
     }
 
