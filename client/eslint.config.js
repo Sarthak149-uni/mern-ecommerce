@@ -29,10 +29,18 @@ export default [
       ...react.configs['jsx-runtime'].rules,
       ...reactHooks.configs.recommended.rules,
       'react/jsx-no-target-blank': 'off',
+      // This JavaScript project does not use runtime PropTypes or TypeScript.
+      'react/prop-types': 'off',
+      'react/jsx-key': 'warn',
+      'react/no-unescaped-entities': 'off',
       'react-refresh/only-export-components': [
         'warn',
         { allowConstantExport: true },
       ],
     },
+  },
+  {
+    files: ['tailwind.config.js'],
+    languageOptions: { globals: globals.node },
   },
 ]
