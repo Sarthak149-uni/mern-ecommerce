@@ -3,15 +3,17 @@ import img from "../../assets/account.jpg";
 import { useDispatch, useSelector } from "react-redux";
 import UserCartItemsContent from "@/components/shopping-view/cart-items-content";
 import { Button } from "@/components/ui/button";
-import { useEffect, useState } from "react";
-import { createNewOrder } from "@/store/shop/order-slice";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { createNewOrder, resetCheckout } from "@/store/shop/order-slice";
 import { useToast } from "@/components/ui/use-toast";
 
 function ShoppingCheckout() {
   const { cartItems } = useSelector((state) => state.shopCart);
-  const { approvalURL, isLoading } = useSelector((state) => state.shopOrder);
+  const { isLoading } = useSelector((state) => state.shopOrder);
   const [currentSelectedAddress, setCurrentSelectedAddress] = useState(null);
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { toast } = useToast();
   const items = Array.isArray(cartItems?.items) ? cartItems.items : [];
 
@@ -38,15 +40,18 @@ function ShoppingCheckout() {
       const result = await dispatch(createNewOrder({
         cartId: cartItems?._id,
         addressInfo: { addressId: currentSelectedAddress._id },
+        paymentMethod: "cod",
       })).unwrap();
 
-      if (!result?.success || !result?.approvalURL) {
-        throw new Error(result?.message || "Unable to start PayPal checkout.");
+      if (!result?.success) {
+        throw new Error(result?.message || "Unable to place your order.");
       }
-      if (result.orderId) sessionStorage.setItem("currentOrderId", JSON.stringify(result.orderId));
+      dispatch(resetCheckout());
+      toast({ title: "Order placed successfully", description: "Your Cash on Delivery order has been confirmed." });
+      navigate("/shop/account");
     } catch (error) {
       toast({
-        title: "Unable to start checkout",
+        title: "Unable to place order",
         description: error?.message || "Please check your connection and try again.",
         variant: "destructive",
       });
@@ -71,9 +76,14 @@ function ShoppingCheckout() {
             </div>
             <p className="text-xs text-muted-foreground">Final prices and stock availability are verified by the server when your order is created.</p>
           </div>
-          <Button onClick={handleInitiatePaypalPayment} disabled={isLoading || items.length === 0} className="mt-4 w-full">
-            {isLoading ? "Starting PayPal checkout..." : "Checkout with PayPal"}
-          </Button>
+          <div className="mt-4 space-y-2">
+            <Button onClick={handlePlaceCodOrder} disabled={isLoading || items.length === 0} className="w-full">
+              {isLoading ? "Placing order..." : "Place order — Cash on Delivery"}
+            </Button>
+            <p className="text-center text-xs text-muted-foreground">
+              Pay when your order is delivered. Online payments will be available after gateway setup.
+            </p>
+          </div>
         </div>
       </div>
     </div>
