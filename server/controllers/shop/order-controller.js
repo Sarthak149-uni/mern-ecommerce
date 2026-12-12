@@ -171,13 +171,19 @@ const capturePayment = async (req, res) => {
 
         // Atomic conditional update prevents two concurrent callbacks from confirming twice.
         const claimedOrder = await Order.findOneAndUpdate(
-          { _id: order._id, userId, paymentStatus: { $ne: "paid" } },
+          { _id: order._id, userId, paymentStatus: "pending" },
           { $set: { paymentStatus: "processing", payerId, orderUpdateDate: new Date() } },
           { new: true }
         );
         if (!claimedOrder) {
           const latestOrder = await Order.findById(order._id);
-          return res.status(200).json({ success: true, message: "Payment was already processed.", data: latestOrder });
+          if (latestOrder?.paymentStatus === "paid") {
+            return res.status(200).json({ success: true, message: "Payment was already confirmed.", data: latestOrder });
+          }
+          if (latestOrder?.paymentStatus === "processing") {
+            return res.status(409).json({ success: false, message: "Payment confirmation is already being processed. Refresh your orders in a moment." });
+          }
+          return res.status(409).json({ success: false, message: "This order is not eligible for payment confirmation. Contact support if PayPal has charged you." });
         }
 
         const session = await Product.startSession();
