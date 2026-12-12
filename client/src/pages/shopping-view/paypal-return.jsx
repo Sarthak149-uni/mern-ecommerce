@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { capturePayment } from "@/store/shop/order-slice";
+import { capturePayment, resetCheckout } from "@/store/shop/order-slice";
 import { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -40,11 +40,13 @@ function PaypalReturnPage() {
       .then((result) => {
         if (!result?.success) throw new Error(result?.message || "Payment confirmation failed.");
         sessionStorage.removeItem("currentOrderId");
+        dispatch(resetCheckout());
         setStatus("success");
         setMessage("Your payment has been confirmed and your order is placed.");
         navigate("/shop/payment-success", { replace: true });
       })
       .catch((error) => {
+        dispatch(resetCheckout());
         setStatus("failed");
         setMessage(error?.message || error || "Payment confirmation failed. Please contact support before trying to pay again.");
       });
