@@ -11,11 +11,13 @@ const getConfiguredUrls = () => ({
 
 const createOrder = async (req, res) => {
   try {
-    if (!paypal.isConfigured) {
-      return res.status(503).json({ success: false, message: "PayPal is not configured. Set sandbox credentials first." });
+    const { addressInfo, cartId, paymentMethod = "paypal" } = req.body || {};
+    if (!["paypal", "cod"].includes(paymentMethod)) {
+      return res.status(400).json({ success: false, message: "Choose a supported payment method." });
     }
-
-    const { addressInfo, cartId } = req.body || {};
+    if (paymentMethod === "paypal" && !paypal.isConfigured) {
+      return res.status(503).json({ success: false, message: "Online payment is not configured. Choose Cash on Delivery." });
+    }
     const userId = req.user.id;
 
     if (!cartId || !addressInfo || !addressInfo.addressId) {
@@ -65,6 +67,56 @@ const createOrder = async (req, res) => {
       phone: address.phone,
       notes: addressInfo.notes || address.notes || "",
     };
+
+    if (paymentMethod === "cod") {
+      const session = await Product.startSession();
+      try {
+        let createdOrder;
+        await session.withTransaction(async () => {
+          for (const item of cartItems) {
+            const stockUpdate = await Product.updateOne(
+              { _id: item.productId, totalStock: { $gte: item.quantity } },
+              { $inc: { totalStock: -item.quantity } },
+              { session }
+            );
+            if (stockUpdate.modifiedCount !== 1) {
+              throw new Error("Insufficient stock. Please refresh your cart.");
+            }
+          }
+
+          const [order] = await Order.create([{
+            userId,
+            cartId: cart._id.toString(),
+            cartItems,
+            addressInfo: addressSnapshot,
+            orderStatus: "confirmed",
+            paymentMethod: "cod",
+            paymentStatus: "pending",
+            totalAmount,
+            orderDate: new Date(),
+            orderUpdateDate: new Date(),
+          }], { session });
+          createdOrder = order;
+          await Cart.deleteOne({ _id: cart._id, userId }, { session });
+        });
+
+        return res.status(201).json({
+          success: true,
+          message: "Cash on Delivery order placed successfully.",
+          data: createdOrder,
+        });
+      } catch (codError) {
+        console.error("COD order transaction error:", codError.message);
+        return res.status(409).json({
+          success: false,
+          message: codError.message.includes("Insufficient stock")
+            ? codError.message
+            : "Unable to place your order. Please try again.",
+        });
+      } finally {
+        await session.endSession();
+      }
+    }
 
     const paymentJson = {
       intent: "sale",
