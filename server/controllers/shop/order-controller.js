@@ -1,207 +1,250 @@
 const paypal = require("../../helpers/paypal");
 const Order = require("../../models/Order");
 const Cart = require("../../models/Cart");
+const Address = require("../../models/Address");
 const Product = require("../../models/Product");
+
+const getConfiguredUrls = () => ({
+  return_url: process.env.PAYPAL_RETURN_URL || "http://localhost:5173/shop/paypal-return",
+  cancel_url: process.env.PAYPAL_CANCEL_URL || "http://localhost:5173/shop/paypal-cancel",
+});
 
 const createOrder = async (req, res) => {
   try {
-    const {
-      userId,
-      cartItems,
-      addressInfo,
-      orderStatus,
-      paymentMethod,
-      paymentStatus,
-      totalAmount,
-      orderDate,
-      orderUpdateDate,
-      paymentId,
-      payerId,
-      cartId,
-    } = req.body;
+    if (!paypal.isConfigured) {
+      return res.status(503).json({ success: false, message: "PayPal is not configured. Set sandbox credentials first." });
+    }
 
-    const create_payment_json = {
-      intent: "sale",
-      payer: {
-        payment_method: "paypal",
-      },
-      redirect_urls: {
-        return_url: "http://localhost:5173/shop/paypal-return",
-        cancel_url: "http://localhost:5173/shop/paypal-cancel",
-      },
-      transactions: [
-        {
-          item_list: {
-            items: cartItems.map((item) => ({
-              name: item.title,
-              sku: item.productId,
-              price: item.price.toFixed(2),
-              currency: "USD",
-              quantity: item.quantity,
-            })),
-          },
-          amount: {
-            currency: "USD",
-            total: totalAmount.toFixed(2),
-          },
-          description: "description",
-        },
-      ],
+    const { addressInfo, cartId } = req.body || {};
+    const userId = req.user.id;
+
+    if (!cartId || !addressInfo || !addressInfo.addressId) {
+      return res.status(400).json({ success: false, message: "A cart and saved delivery address are required." });
+    }
+
+    const [cart, address] = await Promise.all([
+      Cart.findOne({ _id: cartId, userId }).populate("items.productId"),
+      Address.findOne({ _id: addressInfo.addressId, userId }),
+    ]);
+
+    if (!cart || !cart.items.length) {
+      return res.status(404).json({ success: false, message: "Your cart is empty or could not be found." });
+    }
+    if (!address) {
+      return res.status(404).json({ success: false, message: "Delivery address not found." });
+    }
+
+    const cartItems = [];
+    let totalAmount = 0;
+    for (const entry of cart.items) {
+      const product = entry.productId;
+      const quantity = Number(entry.quantity);
+      if (!product || !Number.isInteger(quantity) || quantity < 1 || product.totalStock < quantity) {
+        return res.status(409).json({ success: false, message: "One or more items are unavailable or out of stock." });
+      }
+      const unitPrice = Number(product.salePrice) > 0 ? Number(product.salePrice) : Number(product.price);
+      if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+        return res.status(400).json({ success: false, message: "A product has an invalid price." });
+      }
+      totalAmount += unitPrice * quantity;
+      cartItems.push({
+        productId: product._id.toString(),
+        title: product.title,
+        image: product.image,
+        price: unitPrice.toFixed(2),
+        quantity,
+      });
+    }
+
+    totalAmount = Number(totalAmount.toFixed(2));
+    const addressSnapshot = {
+      addressId: address._id.toString(),
+      address: address.address,
+      city: address.city,
+      pincode: address.pincode,
+      phone: address.phone,
+      notes: addressInfo.notes || address.notes || "",
     };
 
-    paypal.payment.create(create_payment_json, async (error, paymentInfo) => {
+    const paymentJson = {
+      intent: "sale",
+      payer: { payment_method: "paypal" },
+      redirect_urls: getConfiguredUrls(),
+      transactions: [{
+        item_list: {
+          items: cartItems.map((item) => ({
+            name: item.title,
+            sku: item.productId,
+            price: item.price,
+            currency: "USD",
+            quantity: item.quantity,
+          })),
+        },
+        amount: { currency: "USD", total: totalAmount.toFixed(2) },
+        description: "MERN E-Commerce order",
+      }],
+    };
+
+    paypal.payment.create(paymentJson, async (error, paymentInfo) => {
       if (error) {
-        console.log(error);
+        console.error("PayPal create payment error:", error.response || error.message);
+        return res.status(502).json({ success: false, message: "Unable to initiate PayPal payment." });
+      }
 
-        return res.status(500).json({
-          success: false,
-          message: "Error while creating paypal payment",
-        });
-      } else {
-        const newlyCreatedOrder = new Order({
+      try {
+        const approvalLink = paymentInfo.links && paymentInfo.links.find((link) => link.rel === "approval_url");
+        if (!paymentInfo.id || !approvalLink) {
+          return res.status(502).json({ success: false, message: "PayPal did not return an approval link." });
+        }
+
+        const order = await Order.create({
           userId,
-          cartId,
+          cartId: cart._id.toString(),
           cartItems,
-          addressInfo,
-          orderStatus,
-          paymentMethod,
-          paymentStatus,
+          addressInfo: addressSnapshot,
+          orderStatus: "pending",
+          paymentMethod: "paypal",
+          paymentStatus: "pending",
           totalAmount,
-          orderDate,
-          orderUpdateDate,
-          paymentId,
-          payerId,
+          orderDate: new Date(),
+          orderUpdateDate: new Date(),
+          paymentId: paymentInfo.id,
         });
 
-        await newlyCreatedOrder.save();
-
-        const approvalURL = paymentInfo.links.find(
-          (link) => link.rel === "approval_url"
-        ).href;
-
-        res.status(201).json({
+        return res.status(201).json({
           success: true,
-          approvalURL,
-          orderId: newlyCreatedOrder._id,
+          approvalURL: approvalLink.href,
+          orderId: order._id,
         });
+      } catch (saveError) {
+        console.error("Order save error:", saveError.message);
+        return res.status(500).json({ success: false, message: "Unable to save the order." });
       }
     });
-  } catch (e) {
-    console.log(e);
-    res.status(500).json({
-      success: false,
-      message: "Some error occured!",
-    });
+  } catch (error) {
+    console.error("Create order error:", error.message);
+    return res.status(500).json({ success: false, message: "Unable to create the order." });
   }
 };
 
 const capturePayment = async (req, res) => {
+  const { paymentId, payerId, orderId } = req.body || {};
+  const userId = req.user.id;
+
+  if (!paymentId || !payerId || !orderId) {
+    return res.status(400).json({ success: false, message: "Payment, payer and order identifiers are required." });
+  }
+  if (!paypal.isConfigured) {
+    return res.status(503).json({ success: false, message: "PayPal is not configured." });
+  }
+
   try {
-    const { paymentId, payerId, orderId } = req.body;
+    const order = await Order.findOne({ _id: orderId, userId });
+    if (!order) return res.status(404).json({ success: false, message: "Order not found." });
 
-    let order = await Order.findById(orderId);
-
-    if (!order) {
-      return res.status(404).json({
-        success: false,
-        message: "Order can not be found",
-      });
+    // Idempotent response: a repeated callback must never deduct stock twice.
+    if (order.paymentStatus === "paid") {
+      return res.status(200).json({ success: true, message: "Payment was already confirmed.", data: order });
+    }
+    if (order.paymentId !== paymentId) {
+      return res.status(400).json({ success: false, message: "Payment does not match this order." });
     }
 
-    order.paymentStatus = "paid";
-    order.orderStatus = "confirmed";
-    order.paymentId = paymentId;
-    order.payerId = payerId;
-
-    for (let item of order.cartItems) {
-      let product = await Product.findById(item.productId);
-
-      if (!product) {
-        return res.status(404).json({
-          success: false,
-          message: `Not enough stock for this product ${product.title}`,
-        });
+    paypal.payment.execute(paymentId, { payer_id: payerId }, async (paymentError, paymentInfo) => {
+      if (paymentError) {
+        console.error("PayPal execute error:", paymentError.response || paymentError.message);
+        return res.status(502).json({ success: false, message: "PayPal could not confirm the payment." });
       }
 
-      product.totalStock -= item.quantity;
+      try {
+        const transaction = paymentInfo.transactions && paymentInfo.transactions[0];
+        const paidAmount = transaction && transaction.amount;
+        const paidPayerId = paymentInfo.payer && paymentInfo.payer.payer_info && paymentInfo.payer.payer_info.payer_id;
+        const paymentSucceeded = paymentInfo.state === "approved";
+        const amountMatches = paidAmount &&
+          paidAmount.currency === "USD" &&
+          Number(paidAmount.total).toFixed(2) === Number(order.totalAmount).toFixed(2);
 
-      await product.save();
-    }
+        if (!paymentSucceeded || !amountMatches || paidPayerId !== payerId) {
+          return res.status(400).json({ success: false, message: "PayPal payment details could not be verified." });
+        }
 
-    const getCartId = order.cartId;
-    await Cart.findByIdAndDelete(getCartId);
+        // Atomic conditional update prevents two concurrent callbacks from confirming twice.
+        const claimedOrder = await Order.findOneAndUpdate(
+          { _id: order._id, userId, paymentStatus: { $ne: "paid" } },
+          { $set: { paymentStatus: "processing", payerId, orderUpdateDate: new Date() } },
+          { new: true }
+        );
+        if (!claimedOrder) {
+          const latestOrder = await Order.findById(order._id);
+          return res.status(200).json({ success: true, message: "Payment was already processed.", data: latestOrder });
+        }
 
-    await order.save();
+        const session = await Product.startSession();
+        try {
+          await session.withTransaction(async () => {
+            for (const item of claimedOrder.cartItems) {
+              const stockUpdate = await Product.updateOne(
+                { _id: item.productId, totalStock: { $gte: item.quantity } },
+                { $inc: { totalStock: -item.quantity } },
+                { session }
+              );
+              if (stockUpdate.modifiedCount !== 1) {
+                throw new Error("Insufficient stock while confirming payment.");
+              }
+            }
 
-    res.status(200).json({
-      success: true,
-      message: "Order confirmed",
-      data: order,
+            await Order.updateOne(
+              { _id: claimedOrder._id },
+              { $set: { paymentStatus: "paid", orderStatus: "confirmed", payerId, orderUpdateDate: new Date() } },
+              { session }
+            );
+          });
+        } catch (transactionError) {
+          await Order.updateOne(
+            { _id: claimedOrder._id, paymentStatus: "processing" },
+            { $set: { paymentStatus: "failed", orderStatus: "payment_review", orderUpdateDate: new Date() } }
+          );
+          console.error("Inventory transaction failed:", transactionError.message);
+          return res.status(409).json({ success: false, message: "Payment was received but stock could not be reserved. Contact support before retrying." });
+        } finally {
+          await session.endSession();
+        }
+
+        await Cart.findOneAndDelete({ _id: claimedOrder.cartId, userId });
+        const confirmedOrder = await Order.findById(claimedOrder._id);
+        return res.status(200).json({ success: true, message: "Payment confirmed and order created.", data: confirmedOrder });
+      } catch (processingError) {
+        console.error("Payment processing error:", processingError.message);
+        return res.status(500).json({ success: false, message: "Unable to complete order processing." });
+      }
     });
-  } catch (e) {
-    console.log(e);
-    res.status(500).json({
-      success: false,
-      message: "Some error occured!",
-    });
+  } catch (error) {
+    console.error("Capture payment error:", error.message);
+    return res.status(500).json({ success: false, message: "Unable to capture payment." });
   }
 };
 
 const getAllOrdersByUser = async (req, res) => {
   try {
-    const { userId } = req.params;
-
-    const orders = await Order.find({ userId });
-
-    if (!orders.length) {
-      return res.status(404).json({
-        success: false,
-        message: "No orders found!",
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      data: orders,
-    });
-  } catch (e) {
-    console.log(e);
-    res.status(500).json({
-      success: false,
-      message: "Some error occured!",
-    });
+    const userId = req.user.id;
+    const orders = await Order.find({ userId }).sort({ orderDate: -1 });
+    return res.status(200).json({ success: true, data: orders });
+  } catch (error) {
+    console.error("Get user orders error:", error.message);
+    return res.status(500).json({ success: false, message: "Unable to fetch orders." });
   }
 };
 
 const getOrderDetails = async (req, res) => {
   try {
-    const { id } = req.params;
-
-    const order = await Order.findById(id);
-
-    if (!order) {
-      return res.status(404).json({
-        success: false,
-        message: "Order not found!",
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      data: order,
-    });
-  } catch (e) {
-    console.log(e);
-    res.status(500).json({
-      success: false,
-      message: "Some error occured!",
-    });
+    const order = await Order.findOne({ _id: req.params.id, userId: req.user.id });
+    if (!order) return res.status(404).json({ success: false, message: "Order not found." });
+    return res.status(200).json({ success: true, data: order });
+  } catch (error) {
+    console.error("Get order details error:", error.message);
+    return res.status(500).json({ success: false, message: "Unable to fetch order details." });
   }
 };
 
-module.exports = {
-  createOrder,
-  capturePayment,
-  getAllOrdersByUser,
-  getOrderDetails,
-};
+module.exports = { createOrder, capturePayment, getAllOrdersByUser, getOrderDetails };
