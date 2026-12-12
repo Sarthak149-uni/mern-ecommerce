@@ -22,12 +22,8 @@ function ShoppingCheckout() {
     return sum + (Number.isFinite(unitPrice) ? unitPrice : 0) * Number(item?.quantity || 0);
   }, 0);
 
-  useEffect(() => {
-    if (approvalURL) window.location.assign(approvalURL);
-  }, [approvalURL]);
-
-  async function handleInitiatePaypalPayment() {
-    if (items.length === 0) {
+  async function handlePlaceCodOrder() {
+    if (items.length === 0 || !cartItems?._id) {
       toast({ title: "Your cart is empty. Please add items to proceed.", variant: "destructive" });
       return;
     }
@@ -38,7 +34,7 @@ function ShoppingCheckout() {
 
     try {
       const result = await dispatch(createNewOrder({
-        cartId: cartItems?._id,
+        cartId: cartItems._id,
         addressInfo: { addressId: currentSelectedAddress._id },
         paymentMethod: "cod",
       })).unwrap();
@@ -46,8 +42,12 @@ function ShoppingCheckout() {
       if (!result?.success) {
         throw new Error(result?.message || "Unable to place your order.");
       }
+
       dispatch(resetCheckout());
-      toast({ title: "Order placed successfully", description: "Your Cash on Delivery order has been confirmed." });
+      toast({
+        title: "Order placed successfully",
+        description: "Your Cash on Delivery order has been confirmed.",
+      });
       navigate("/shop/account");
     } catch (error) {
       toast({
@@ -64,20 +64,32 @@ function ShoppingCheckout() {
         <img src={img} alt="Checkout banner" className="h-full w-full object-cover object-center" />
       </div>
       <div className="grid grid-cols-1 gap-5 p-5 sm:grid-cols-2">
-        <Address selectedId={currentSelectedAddress} setCurrentSelectedAddress={setCurrentSelectedAddress} />
+        <Address
+          selectedId={currentSelectedAddress}
+          setCurrentSelectedAddress={setCurrentSelectedAddress}
+        />
         <div className="flex flex-col gap-4">
           {items.map((item) => (
-            <UserCartItemsContent key={item.productId?._id || item.productId} cartItem={item} />
+            <UserCartItemsContent
+              key={item.productId?._id || item.productId}
+              cartItem={item}
+            />
           ))}
           <div className="mt-8 space-y-4">
             <div className="flex justify-between">
               <span className="font-bold">Estimated total</span>
               <span className="font-bold">${totalCartAmount.toFixed(2)}</span>
             </div>
-            <p className="text-xs text-muted-foreground">Final prices and stock availability are verified by the server when your order is created.</p>
+            <p className="text-xs text-muted-foreground">
+              Final prices and stock availability are verified by the server when your order is created.
+            </p>
           </div>
           <div className="mt-4 space-y-2">
-            <Button onClick={handlePlaceCodOrder} disabled={isLoading || items.length === 0} className="w-full">
+            <Button
+              onClick={handlePlaceCodOrder}
+              disabled={isLoading || items.length === 0}
+              className="w-full"
+            >
               {isLoading ? "Placing order..." : "Place order — Cash on Delivery"}
             </Button>
             <p className="text-center text-xs text-muted-foreground">
