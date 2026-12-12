@@ -4,10 +4,10 @@ import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api", withCredentials: true });
 const initialState = { cartItems: [], isLoading: false };
 
-export const addToCart = createAsyncThunk("cart/addToCart", async ({ userId, productId, quantity }) => (await api.post("/shop/cart/add", { productId, quantity })).data);
+export const addToCart = createAsyncThunk("cart/addToCart", async ({ productId, quantity }) => (await api.post("/shop/cart/add", { productId, quantity })).data);
 export const fetchCartItems = createAsyncThunk("cart/fetchCartItems", async (userId) => (await api.get(`/shop/cart/get/${userId}`)).data);
 export const deleteCartItem = createAsyncThunk("cart/deleteCartItem", async ({ userId, productId }) => (await api.delete(`/shop/cart/${userId}/${productId}`)).data);
-export const updateCartQuantity = createAsyncThunk("cart/updateCartQuantity", async ({ userId, productId, quantity }) => (await api.put("/shop/cart/update-cart", { productId, quantity })).data);
+export const updateCartQuantity = createAsyncThunk("cart/updateCartQuantity", async ({ productId, quantity }) => (await api.put("/shop/cart/update-cart", { productId, quantity })).data);
 
 const shoppingCartSlice = createSlice({
   name: "shoppingCart",
