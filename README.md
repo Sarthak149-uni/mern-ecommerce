@@ -78,7 +78,7 @@ npm install
 cp .env.example .env
 ```
 
-Edit `server/.env` and set at least `MONGODB_URI`, a long random `JWT_SECRET`, and `CLIENT_URL` (normally `http://localhost:5173`). For PayPal checkout, set `PAYPAL_MODE=sandbox`, `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET`. Configure Cloudinary values before using image uploads. Never commit `.env`.
+Edit `server/.env` and set at least `MONGODB_URI`, a long random `JWT_SECRET`, and `CLIENT_URL` (normally `http://localhost:5173`). For PayPal checkout, set `PAYPAL_MODE=sandbox`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_RETURN_URL` and `PAYPAL_CANCEL_URL`. The return/cancel URLs must point to the deployed frontend routes `/shop/paypal-return` and `/shop/paypal-cancel`. Configure Cloudinary values before using image uploads. Never commit `.env`.
 
 Generate a strong secret locally:
 
