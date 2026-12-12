@@ -15,7 +15,7 @@ A full-stack e-commerce application built with React, Vite, Redux Toolkit, Node.
 | Database | MongoDB, Mongoose |
 | Authentication | JWT, bcryptjs, HttpOnly cookies |
 | Integrations | PayPal REST SDK, Cloudinary, Multer |
-| Server hardening | Helmet, CORS allowlist, rate limiting |
+| Server hardening | CORS allowlist, security response headers |
 
 ## Features
 
@@ -131,7 +131,7 @@ The default frontend API base is `http://localhost:5000/api`.
 ## Security and Configuration Notes
 
 - Secrets are read from environment variables. Do not add credentials to source files or commit a real `.env`.
-- The API only allows configured frontend origins. Set `CLIENT_URL` to the exact deployed origin; multiple origins can be comma-separated.
+- The API only allows configured frontend origins. Set `CLIENT_URL` to the exact deployed origin; multiple origins can be comma-separated. Security response headers are set by the Express application. Configure rate limiting at your production reverse proxy or API gateway.
 - Authentication uses an HttpOnly cookie. In production, HTTPS is required for secure cookies. When frontend and API are on different sites, configure `COOKIE_SAME_SITE=none`, set `NODE_ENV=production`, and use HTTPS on both.
 - Admin endpoints check both authentication and the account role.
 - Cart, address, order and review handlers derive the acting user from the verified session.
