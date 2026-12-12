@@ -1,9 +1,15 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useNavigate } from "react-router-dom";
+import { useDispatch } from "react-redux";
+import { useEffect } from "react";
+import { resetCheckout } from "@/store/shop/order-slice";
 
 function PaypalCancelPage() {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+
+  useEffect(() => { dispatch(resetCheckout()); }, [dispatch]);
 
   return (
     <Card className="mx-auto mt-10 w-full max-w-xl p-6">
