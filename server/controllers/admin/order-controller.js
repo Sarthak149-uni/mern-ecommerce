@@ -83,10 +83,10 @@ const updateOrderStatus = async (req, res) => {
     });
   } catch (error) {
     console.error("Update order status error:", error.message);
-    const status = error.statusCode || 409;
+    const status = error.statusCode || 500;
     return res.status(status).json({
       success: false,
-      message: status === 500 ? "Unable to update order status." : error.message,
+      message: status >= 500 ? "Unable to update order status." : error.message,
     });
   } finally {
     await session.endSession();
