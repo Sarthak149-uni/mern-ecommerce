@@ -1,163 +1,93 @@
+const mongoose = require("mongoose");
 const { imageUploadUtil } = require("../../helpers/cloudinary");
 const Product = require("../../models/Product");
 
 const handleImageUpload = async (req, res) => {
   try {
+    if (!req.file) return res.status(400).json({ success: false, message: "Choose an image file." });
     const b64 = Buffer.from(req.file.buffer).toString("base64");
-    const url = "data:" + req.file.mimetype + ";base64," + b64;
-    const result = await imageUploadUtil(url);
-
-    res.json({
-      success: true,
-      result,
-    });
+    const dataUri = "data:" + req.file.mimetype + ";base64," + b64;
+    const result = await imageUploadUtil(dataUri);
+    return res.status(200).json({ success: true, result });
   } catch (error) {
-    console.log(error);
-    res.json({
-      success: false,
-      message: "Error occured",
-    });
+    console.error("Image upload error:", error.message);
+    return res.status(503).json({ success: false, message: error.message.includes("not configured") ? error.message : "Image upload failed." });
   }
 };
 
-//add a new product
+const validateProduct = (data) => {
+  const price = Number(data.price);
+  const salePrice = data.salePrice === "" || data.salePrice == null ? 0 : Number(data.salePrice);
+  const stock = Number(data.totalStock);
+  if (typeof data.title !== "string" || !data.title.trim()) return "Product title is required.";
+  if (typeof data.category !== "string" || !data.category.trim()) return "Product category is required.";
+  if (typeof data.brand !== "string" || !data.brand.trim()) return "Product brand is required.";
+  if (!Number.isFinite(price) || price < 0) return "Price must be a non-negative number.";
+  if (!Number.isFinite(salePrice) || salePrice < 0 || (salePrice > 0 && salePrice > price)) return "Sale price must be between zero and the regular price.";
+  if (!Number.isInteger(stock) || stock < 0) return "Stock must be a non-negative whole number.";
+  return null;
+};
+
 const addProduct = async (req, res) => {
   try {
-    const {
-      image,
-      title,
-      description,
-      category,
-      brand,
-      price,
-      salePrice,
-      totalStock,
-      averageReview,
-    } = req.body;
-
-    console.log(averageReview, "averageReview");
-
-    const newlyCreatedProduct = new Product({
-      image,
-      title,
-      description,
-      category,
-      brand,
-      price,
-      salePrice,
-      totalStock,
-      averageReview,
-    });
-
-    await newlyCreatedProduct.save();
-    res.status(201).json({
-      success: true,
-      data: newlyCreatedProduct,
-    });
-  } catch (e) {
-    console.log(e);
-    res.status(500).json({
-      success: false,
-      message: "Error occured",
-    });
+    const error = validateProduct(req.body || {});
+    if (error) return res.status(400).json({ success: false, message: error });
+    const data = { ...req.body, title: req.body.title.trim(), price: Number(req.body.price), salePrice: Number(req.body.salePrice || 0), totalStock: Number(req.body.totalStock) };
+    delete data.averageReview; // Ratings are calculated from verified customer reviews.
+    const product = await Product.create(data);
+    return res.status(201).json({ success: true, data: product });
+  } catch (error) {
+    console.error("Add product error:", error.message);
+    return res.status(500).json({ success: false, message: "Unable to create product." });
   }
 };
 
-//fetch all products
-
-const fetchAllProducts = async (req, res) => {
+const fetchAllProducts = async (_req, res) => {
   try {
-    const listOfProducts = await Product.find({});
-    res.status(200).json({
-      success: true,
-      data: listOfProducts,
-    });
-  } catch (e) {
-    console.log(e);
-    res.status(500).json({
-      success: false,
-      message: "Error occured",
-    });
+    const products = await Product.find({}).sort({ createdAt: -1 });
+    return res.status(200).json({ success: true, data: products });
+  } catch (error) {
+    console.error("Fetch products error:", error.message);
+    return res.status(500).json({ success: false, message: "Unable to fetch products." });
   }
 };
 
-//edit a product
 const editProduct = async (req, res) => {
   try {
-    const { id } = req.params;
-    const {
-      image,
-      title,
-      description,
-      category,
-      brand,
-      price,
-      salePrice,
-      totalStock,
-      averageReview,
-    } = req.body;
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({ success: false, message: "Invalid product identifier." });
+    const current = await Product.findById(req.params.id);
+    if (!current) return res.status(404).json({ success: false, message: "Product not found." });
 
-    let findProduct = await Product.findById(id);
-    if (!findProduct)
-      return res.status(404).json({
-        success: false,
-        message: "Product not found",
-      });
-
-    findProduct.title = title || findProduct.title;
-    findProduct.description = description || findProduct.description;
-    findProduct.category = category || findProduct.category;
-    findProduct.brand = brand || findProduct.brand;
-    findProduct.price = price === "" ? 0 : price || findProduct.price;
-    findProduct.salePrice =
-      salePrice === "" ? 0 : salePrice || findProduct.salePrice;
-    findProduct.totalStock = totalStock || findProduct.totalStock;
-    findProduct.image = image || findProduct.image;
-    findProduct.averageReview = averageReview || findProduct.averageReview;
-
-    await findProduct.save();
-    res.status(200).json({
-      success: true,
-      data: findProduct,
-    });
-  } catch (e) {
-    console.log(e);
-    res.status(500).json({
-      success: false,
-      message: "Error occured",
-    });
+    const updates = {};
+    const allowed = ["image", "title", "description", "category", "brand", "price", "salePrice", "totalStock"];
+    for (const key of allowed) {
+      if (Object.prototype.hasOwnProperty.call(req.body || {}, key)) updates[key] = req.body[key];
+    }
+    const candidate = { ...current.toObject(), ...updates };
+    const error = validateProduct(candidate);
+    if (error) return res.status(400).json({ success: false, message: error });
+    updates.price = Number(candidate.price);
+    updates.salePrice = Number(candidate.salePrice || 0);
+    updates.totalStock = Number(candidate.totalStock);
+    if (updates.title !== undefined) updates.title = updates.title.trim();
+    const updated = await Product.findByIdAndUpdate(req.params.id, { $set: updates }, { new: true, runValidators: true });
+    return res.status(200).json({ success: true, data: updated });
+  } catch (error) {
+    console.error("Edit product error:", error.message);
+    return res.status(500).json({ success: false, message: "Unable to update product." });
   }
 };
 
-//delete a product
 const deleteProduct = async (req, res) => {
   try {
-    const { id } = req.params;
-    const product = await Product.findByIdAndDelete(id);
-
-    if (!product)
-      return res.status(404).json({
-        success: false,
-        message: "Product not found",
-      });
-
-    res.status(200).json({
-      success: true,
-      message: "Product delete successfully",
-    });
-  } catch (e) {
-    console.log(e);
-    res.status(500).json({
-      success: false,
-      message: "Error occured",
-    });
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({ success: false, message: "Invalid product identifier." });
+    const product = await Product.findByIdAndDelete(req.params.id);
+    if (!product) return res.status(404).json({ success: false, message: "Product not found." });
+    return res.status(200).json({ success: true, message: "Product deleted successfully." });
+  } catch (error) {
+    console.error("Delete product error:", error.message);
+    return res.status(500).json({ success: false, message: "Unable to delete product." });
   }
 };
 
-module.exports = {
-  handleImageUpload,
-  addProduct,
-  fetchAllProducts,
-  editProduct,
-  deleteProduct,
-};
+module.exports = { handleImageUpload, addProduct, fetchAllProducts, editProduct, deleteProduct };
