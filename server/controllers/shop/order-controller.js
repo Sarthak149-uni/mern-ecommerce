@@ -146,6 +146,12 @@ const capturePayment = async (req, res) => {
     if (order.paymentStatus === "paid") {
       return res.status(200).json({ success: true, message: "Payment was already confirmed.", data: order });
     }
+    if (order.paymentStatus === "processing") {
+      return res.status(409).json({ success: false, message: "Payment confirmation is already being processed. Refresh your orders in a moment." });
+    }
+    if (order.paymentStatus !== "pending") {
+      return res.status(409).json({ success: false, message: "This order is not eligible for payment confirmation. Contact support if PayPal has charged you." });
+    }
     if (order.paymentId !== paymentId) {
       return res.status(400).json({ success: false, message: "Payment does not match this order." });
     }
