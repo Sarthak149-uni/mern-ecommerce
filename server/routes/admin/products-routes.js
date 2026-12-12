@@ -1,5 +1,4 @@
 const express = require("express");
-
 const {
   handleImageUpload,
   addProduct,
@@ -7,10 +6,13 @@ const {
   fetchAllProducts,
   deleteProduct,
 } = require("../../controllers/admin/products-controller");
-
 const { upload } = require("../../helpers/cloudinary");
+const { authMiddleware, adminMiddleware } = require("../../middleware/auth");
 
 const router = express.Router();
+
+// All admin product operations require an authenticated administrator.
+router.use(authMiddleware, adminMiddleware);
 
 router.post("/upload-image", upload.single("my_file"), handleImageUpload);
 router.post("/add", addProduct);
