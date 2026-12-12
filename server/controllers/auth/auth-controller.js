@@ -5,7 +5,7 @@ const User = require("../../models/User");
 const cookieOptions = () => ({
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
-  sameSite: process.env.COOKIE_SAME_SITE || "lax",
+  sameSite: process.env.COOKIE_SAME_SITE || (process.env.NODE_ENV === "production" ? "none" : "lax"),
   maxAge: 60 * 60 * 1000,
   path: "/",
 });
@@ -64,7 +64,7 @@ const loginUser = async (req, res) => {
 const logoutUser = (_req, res) => res.clearCookie("token", {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
-  sameSite: process.env.COOKIE_SAME_SITE || "lax",
+  sameSite: process.env.COOKIE_SAME_SITE || (process.env.NODE_ENV === "production" ? "none" : "lax"),
   path: "/",
 }).json({ success: true, message: "Logged out successfully." });
 
