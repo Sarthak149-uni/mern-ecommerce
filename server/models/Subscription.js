@@ -4,7 +4,7 @@ const SubscriptionSchema = new mongoose.Schema({
   storeId: { type: mongoose.Schema.Types.ObjectId, ref: "Store", required: true, unique: true, index: true },
   ownerUserId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
   planCode: { type: String, enum: ["free", "starter", "growth", "pro"], default: "free", index: true },
-  status: { type: String, enum: ["trialing", "active", "past_due", "cancelled", "expired"], default: "trialing", index: true },
+  status: { type: String, enum: ["trialing", "active", "past_due", "cancelled", "expired", "pending"], default: "trialing", index: true },
   billingProvider: { type: String, enum: ["manual", "razorpay"], default: "manual" },
   providerCustomerId: { type: String, trim: true, default: "" },
   providerSubscriptionId: { type: String, trim: true, default: "" },
