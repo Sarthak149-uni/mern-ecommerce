@@ -119,45 +119,37 @@ function ShoppingHome() {
 
   return (
     <div className="flex flex-col min-h-screen">
-      <div className="relative w-full h-[600px] overflow-hidden">
-        {featureImageList && featureImageList.length > 0
-          ? featureImageList.map((slide, index) => (
-              <img
-                src={slide?.image}
-                key={index}
-                className={`${
-                  index === currentSlide ? "opacity-100" : "opacity-0"
-                } absolute top-0 left-0 w-full h-full object-cover transition-opacity duration-1000`}
-              />
-            ))
-          : null}
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={() =>
-            setCurrentSlide(
-              (prevSlide) =>
-                (prevSlide - 1 + featureImageList.length) %
-                featureImageList.length
-            )
-          }
-          className="absolute top-1/2 left-4 transform -translate-y-1/2 bg-white/80"
-        >
-          <ChevronLeftIcon className="w-4 h-4" />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={() =>
-            setCurrentSlide(
-              (prevSlide) => (prevSlide + 1) % featureImageList.length
-            )
-          }
-          className="absolute top-1/2 right-4 transform -translate-y-1/2 bg-white/80"
-        >
-          <ChevronRightIcon className="w-4 h-4" />
-        </Button>
-      </div>
+      {featureImageList && featureImageList.length > 0 ? (
+        <div className="relative w-full h-[420px] overflow-hidden bg-gray-100">
+          {featureImageList.map((slide, index) => (
+            <img
+              src={slide?.image}
+              key={slide?._id || index}
+              alt={`Store promotion ${index + 1}`}
+              className={`${index === currentSlide ? "opacity-100" : "opacity-0"} absolute inset-0 w-full h-full object-cover transition-opacity duration-1000`}
+            />
+          ))}
+          {featureImageList.length > 1 ? (
+            <>
+              <Button variant="outline" size="icon" onClick={() => setCurrentSlide((prevSlide) => (prevSlide - 1 + featureImageList.length) % featureImageList.length)} className="absolute top-1/2 left-4 -translate-y-1/2 bg-white/80" aria-label="Previous banner">
+                <ChevronLeftIcon className="w-4 h-4" />
+              </Button>
+              <Button variant="outline" size="icon" onClick={() => setCurrentSlide((prevSlide) => (prevSlide + 1) % featureImageList.length)} className="absolute top-1/2 right-4 -translate-y-1/2 bg-white/80" aria-label="Next banner">
+                <ChevronRightIcon className="w-4 h-4" />
+              </Button>
+            </>
+          ) : null}
+        </div>
+      ) : (
+        <section className="flex min-h-[360px] items-center justify-center bg-gradient-to-r from-slate-950 via-slate-800 to-slate-700 px-6 py-16 text-center text-white">
+          <div className="max-w-2xl">
+            <p className="mb-3 text-sm font-semibold uppercase tracking-[0.3em] text-slate-300">New season · New style</p>
+            <h1 className="mb-5 text-4xl font-extrabold tracking-tight sm:text-6xl">Discover Your Style</h1>
+            <p className="mb-8 text-base text-slate-200 sm:text-lg">Explore everyday essentials and find something you love.</p>
+            <Button size="lg" onClick={() => navigate("/shop/listing")} className="bg-white text-slate-900 hover:bg-slate-100">Explore Products</Button>
+          </div>
+        </section>
+      )}
       <section className="py-12 bg-gray-50">
         <div className="container mx-auto px-4">
           <h2 className="text-3xl font-bold text-center mb-8">
