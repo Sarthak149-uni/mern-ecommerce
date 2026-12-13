@@ -158,6 +158,9 @@ function ShoppingHome() {
           </div>
         </section>
       )}
+      <div className="border-b bg-amber-50 px-4 py-3 text-center text-xs text-amber-950">
+        Some product links may be affiliate links. We may earn a commission from qualifying purchases at no extra cost to you. Prices and availability are set by the merchant.
+      </div>
       <section className="py-12 bg-gray-50">
         <div className="container mx-auto px-4">
           <h2 className="text-3xl font-bold text-center mb-8">
