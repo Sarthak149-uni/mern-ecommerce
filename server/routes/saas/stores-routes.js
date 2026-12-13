@@ -4,6 +4,7 @@ const { upload } = require("../../helpers/cloudinary");
 const { uploadPaymentProof } = require("../../controllers/saas/payment-proof-controller");
 const { getPaymentOptions, submitPaymentRequest, getMyPaymentRequests } = require("../../controllers/saas/manual-payments-controller");
 const { getPlans, getMyStores, createStore, cancelSubscription, updateStoreBranding, uploadStoreLogo } = require("../../controllers/saas/stores-controller");
+const { getStoreAnalytics } = require("../../controllers/saas/store-analytics-controller");
 const {
   listStoreProducts,
   createStoreProduct,
@@ -28,6 +29,7 @@ router.post("/:storeId/logo", upload.single("store_logo"), uploadStoreLogo);
 router.post("/payment-proof", upload.single("payment_proof"), uploadPaymentProof);
 router.post("/payment-requests", submitPaymentRequest);
 router.get("/payment-requests/mine", getMyPaymentRequests);
+router.get("/:storeId/analytics", getStoreAnalytics);
 router.get("/:storeId/products", listStoreProducts);
 router.post("/:storeId/products", createStoreProduct);
 router.delete("/:storeId/products/:productId", deleteStoreProduct);
