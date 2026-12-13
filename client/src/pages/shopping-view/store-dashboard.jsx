@@ -101,6 +101,9 @@ export default function StoreDashboard() {
                   <p><strong>Public storefront:</strong> <a className="font-medium text-blue-700 underline" href={`/store/${store.slug}`} target="_blank" rel="noreferrer">Open your store</a></p>
                   <p><strong>Mode:</strong> {store.affiliateMode}</p>
                   <p><strong>Plan:</strong> {store.subscription?.planCode || "free"}</p>
+                  <p><strong>Product capacity:</strong> {store.usage?.products ?? products.length} / {store.usage?.productLimit ?? 20}</p>
+                  <p><strong>Remaining slots:</strong> {store.usage?.remainingProducts ?? Math.max(0, 20 - products.length)}</p>
+                  <ul className="list-disc pl-5">{(store.plan?.features || []).map((feature) => <li key={feature}>{feature}</li>)}</ul>
                   <p><strong>Status:</strong> {store.status}</p>
                   <p className="rounded-md bg-amber-50 p-3 text-amber-900">Use your own authorised affiliate URLs. EarnKaro link generation and automatic catalogue sync are not connected yet.</p>
                 </CardContent>
@@ -124,7 +127,7 @@ export default function StoreDashboard() {
                   <div className="space-y-2 md:col-span-2"><label className="text-sm font-medium" htmlFor="product-url">Approved affiliate URL (HTTPS) *</label><Input id="product-url" type="url" placeholder="Paste your generated EarnKaro / merchant affiliate link" value={productForm.affiliateUrl} onChange={(e) => updateProductField("affiliateUrl", e.target.value)} required /></div>
                   <div className="space-y-2 md:col-span-2"><label className="text-sm font-medium" htmlFor="product-image">Product image URL (HTTPS, optional)</label><Input id="product-image" type="url" value={productForm.image} onChange={(e) => updateProductField("image", e.target.value)} /></div>
                   <div className="space-y-2 md:col-span-2"><label className="text-sm font-medium" htmlFor="product-description">Description</label><Textarea id="product-description" rows={3} value={productForm.description} onChange={(e) => updateProductField("description", e.target.value)} maxLength={3000} /></div>
-                  <div className="md:col-span-2"><Button type="submit" disabled={saving}>{saving ? "Adding product..." : "Add product to my store"}</Button></div>
+                  <div className="md:col-span-2"><Button type="submit" disabled={saving || products.length >= (stores[0]?.usage?.productLimit ?? 20)}>{saving ? "Adding product..." : products.length >= (stores[0]?.usage?.productLimit ?? 20) ? "Product limit reached" : "Add product to my store"}</Button></div>
                 </form>
               </CardContent>
             </Card>

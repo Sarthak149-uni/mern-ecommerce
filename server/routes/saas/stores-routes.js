@@ -1,6 +1,6 @@
 const express = require("express");
 const { authMiddleware } = require("../../middleware/auth");
-const { getMyStores, createStore } = require("../../controllers/saas/stores-controller");
+const { getPlans, getMyStores, createStore } = require("../../controllers/saas/stores-controller");
 const {
   listStoreProducts,
   createStoreProduct,
@@ -11,6 +11,7 @@ const {
 
 const router = express.Router();
 
+router.get("/plans", getPlans);
 router.get("/public/:slug", getPublicStore);
 router.get("/public/:slug/out/:productId", redirectStoreProduct);
 
