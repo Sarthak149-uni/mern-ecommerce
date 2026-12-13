@@ -1,7 +1,7 @@
 const Product = require("../../models/Product");
 
 const API_HOST = "affiliate-api.flipkart.net";
-const MAX_PAGES_PER_CATEGORY = Number(process.env.FLIPKART_MAX_PAGES_PER_CATEGORY || 1000);
+const MAX_PAGES_PER_CATEGORY = Number(process.env.FLIPKART_MAX_PAGES_PER_CATEGORY || 100);
 const PAGE_DELAY_MS = 250;
 
 const credentials = () => ({
@@ -30,13 +30,6 @@ const requestJson = async (url) => {
 const pickImage = (imageUrls = {}) =>
   imageUrls["400x400"] || imageUrls["275x275"] || imageUrls["200x200"] ||
   imageUrls["1100x1360"] || Object.values(imageUrls)[0] || "";
-
-const categoryPath = (identifier) => {
-  const paths = identifier?.categoryPaths?.categoryPath;
-  if (!Array.isArray(paths) || !paths.length) return "Flipkart";
-  const first = Array.isArray(paths[0]) ? paths[0][0] : paths[0];
-  return first?.title?.split(">").filter(Boolean).pop()?.trim() || "Flipkart";
-};
 
 // Keep imported products compatible with the storefront's existing category filters.
 const storefrontCategory = (identifier, title = "") => {
