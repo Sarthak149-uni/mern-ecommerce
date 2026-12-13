@@ -25,12 +25,10 @@ export default function PublicAffiliateStore() {
   const { store, products } = storeData;
   return (
     <main className="min-h-screen bg-slate-50">
-      <header className="border-b bg-white px-5 py-10">
+      <header className="border-b px-5 py-10 text-white" style={{ backgroundColor: store.theme?.primaryColor || "#111827" }}>
         <div className="mx-auto max-w-6xl">
-          <p className="text-xs font-semibold uppercase tracking-widest text-blue-700">Independent affiliate store</p>
-          <h1 className="mt-2 text-4xl font-bold text-slate-950">{store.name}</h1>
-          {store.description && <p className="mt-3 max-w-2xl text-slate-600">{store.description}</p>}
-          <p className="mt-4 text-xs text-slate-500">Some links may be affiliate links. The platform or store owner may earn a commission from qualifying purchases at no extra cost to you. Prices and availability are controlled by the merchant.</p>
+          <div className="flex flex-wrap items-center gap-4">{store.logo && <img src={store.logo} alt={store.name + " logo"} className="h-20 w-20 rounded-xl bg-white object-contain p-2" />}<div><p className="text-xs font-semibold uppercase tracking-widest" style={{ color: store.theme?.accentColor || "#93c5fd" }}>Independent affiliate store</p><h1 className="mt-2 text-4xl font-bold">{store.name}</h1>{store.description && <p className="mt-3 max-w-2xl text-sm text-white/80">{store.description}</p>}</div></div>
+          <p className="mt-6 text-xs text-white/70">Some links may be affiliate links. The platform or store owner may earn a commission from qualifying purchases at no extra cost to you. Prices and availability are controlled by the merchant.</p>
         </div>
       </header>
       <section className="mx-auto max-w-6xl px-5 py-10">
@@ -41,12 +39,12 @@ export default function PublicAffiliateStore() {
               <article key={product._id} className="overflow-hidden rounded-xl border bg-white shadow-sm">
                 {product.image ? <img src={product.image} alt={product.title} className="h-56 w-full object-cover" loading="lazy" /> : <div className="flex h-56 items-center justify-center bg-slate-100 text-sm text-slate-400">Product image</div>}
                 <div className="space-y-2 p-4">
-                  <p className="text-xs font-medium uppercase text-blue-700">{product.category} · {product.sourceType === "platform" ? "Platform catalogue" : "Store selection"}</p>
+                  <p className="text-xs font-medium uppercase" style={{ color: store.theme?.accentColor || "#2563eb" }}>{product.category} · {product.sourceType === "platform" ? "Platform catalogue" : "Store selection"}</p>
                   <h3 className="font-semibold text-slate-900">{product.title}</h3>
                   {product.description && <p className="line-clamp-2 text-sm text-slate-500">{product.description}</p>}
                   <p className="text-xl font-bold text-slate-950">₹{Number(product.price).toLocaleString("en-IN")}</p>
                   <p className="text-xs text-slate-500">Available from {product.merchantName}</p>
-                  <a className="block rounded-lg bg-slate-900 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-slate-700" href={`${API_BASE_URL}/saas/stores/public/${encodeURIComponent(slug)}/out/${product._id}${product.sourceType === "platform" ? "?source=platform" : "?source=owner"}`} target="_blank" rel="noopener noreferrer">View at {product.merchantName}</a>
+                  <a className="block rounded-lg px-4 py-3 text-center text-sm font-semibold text-white" style={{ backgroundColor: store.theme?.accentColor || "#2563eb" }} href={`${API_BASE_URL}/saas/stores/public/${encodeURIComponent(slug)}/out/${product._id}${product.sourceType === "platform" ? "?source=platform" : "?source=owner"}`} target="_blank" rel="noopener noreferrer">View at {product.merchantName}</a>
                 </div>
               </article>
             ))}
