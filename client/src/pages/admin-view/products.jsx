@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { addProductFormElements } from "@/config";
 import { addNewProduct, deleteProduct, editProduct, fetchAllProducts } from "@/store/admin/products-slice";
 import { Fragment, useEffect, useState } from "react";
+import axios from "axios";
 import { useDispatch, useSelector } from "react-redux";
 
 const initialFormData = {
@@ -20,6 +21,7 @@ function AdminProducts() {
   const [formData, setFormData] = useState(initialFormData);
   const [imageFile, setImageFile] = useState(null);
   const [uploadedImageUrl, setUploadedImageUrl] = useState("");
+  const [syncingFlipkart, setSyncingFlipkart] = useState(false);
   const [imageLoadingState, setImageLoadingState] = useState(false);
   const [currentEditedId, setCurrentEditedId] = useState(null);
   const { productList } = useSelector((state) => state.adminProducts);
@@ -51,6 +53,21 @@ function AdminProducts() {
     });
   }
 
+  async function handleFlipkartSync() {
+    setSyncingFlipkart(true);
+    try {
+      const apiBase = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+      const response = await axios.post(`${apiBase}/admin/products/sync/flipkart`, {}, { withCredentials: true });
+      const result = response.data?.data || {};
+      toast({ title: "Flipkart catalogue synchronised", description: `${result.categoriesProcessed || 0} categories processed; ${result.productsUpsertedOrUpdated || 0} products added or updated.` });
+      dispatch(fetchAllProducts());
+    } catch (error) {
+      toast({ title: error.response?.data?.message || "Flipkart sync could not run", description: "Confirm your Flipkart API credentials are configured in Render.", variant: "destructive" });
+    } finally {
+      setSyncingFlipkart(false);
+    }
+  }
+
   function handleDelete(id) {
     dispatch(deleteProduct(id)).then((data) => {
       if (data?.payload?.success) dispatch(fetchAllProducts());
@@ -72,7 +89,7 @@ function AdminProducts() {
     <Fragment>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div><h1 className="text-2xl font-bold">Product catalogue</h1><p className="text-sm text-muted-foreground">Manage inventory and affiliate listings. Affiliate clicks are tracked when visitors continue to a merchant.</p></div>
-        <Button onClick={() => { resetForm(); setFormData({ ...initialFormData, listingType: "affiliate" }); setOpenCreateProductsDialog(true); }}>Add New Product</Button>
+        <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={handleFlipkartSync} disabled={syncingFlipkart}>{syncingFlipkart ? "Syncing Flipkart..." : "Sync Flipkart catalogue"}</Button><Button onClick={() => { resetForm(); setFormData({ ...initialFormData, listingType: "affiliate" }); setOpenCreateProductsDialog(true); }}>Add New Product</Button></div>
       </div>
       <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-4">
         {productList?.map((item) => <AdminProductTile key={item._id} product={item} setFormData={setFormData} setOpenCreateProductsDialog={setOpenCreateProductsDialog} setCurrentEditedId={setCurrentEditedId} handleDelete={handleDelete} />)}
