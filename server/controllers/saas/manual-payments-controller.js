@@ -4,6 +4,7 @@ const Subscription = require("../../models/Subscription");
 const SaasPaymentRequest = require("../../models/SaasPaymentRequest");
 const SaasPaymentSettings = require("../../models/SaasPaymentSettings");
 const { getPlan } = require("../../services/saas/plan-entitlements");
+const { getRenewalPeriod } = require("../../services/saas/subscription-lifecycle");
 
 const paidPlans = ["starter", "growth", "pro"];
 const safeSettings = (settings) => ({
@@ -114,11 +115,12 @@ const adminReviewPaymentRequest = async (req, res) => {
       if (action === "approve") {
         const store = await Store.findById(request.storeId).session(session);
         if (!store || String(store.ownerUserId) !== String(request.ownerUserId)) { const error = new Error("The store owner could not be verified."); error.status = 409; throw error; }
-        const now = new Date();
+        const existingSubscription = await Subscription.findOne({ storeId: request.storeId }).session(session);
+        const period = getRenewalPeriod(existingSubscription, new Date());
         await Subscription.findOneAndUpdate({ storeId: request.storeId }, { $set: {
           ownerUserId: request.ownerUserId, planCode: request.planCode, status: "active", billingProvider: "manual",
-          currentPeriodStart: now, currentPeriodEnd: new Date(now.getTime() + 30 * 86400000),
-          cancelledAt: null, trialEndsAt: null,
+          ...period, cancelledAt: null, cancellationRequestedAt: null, cancelAtPeriodEnd: false,
+          expiredAt: null, trialEndsAt: null,
         } }, { new: true, upsert: true, session, runValidators: true });
         await Store.updateOne({ _id: store._id }, { $set: { status: "active" } }, { session });
       }
@@ -128,7 +130,7 @@ const adminReviewPaymentRequest = async (req, res) => {
       request.reviewedAt = new Date();
       await request.save({ session });
     });
-    return res.status(200).json({ success: true, message: action === "approve" ? "Payment approved and plan activated for 30 days." : "Payment request rejected." });
+    return res.status(200).json({ success: true, message: action === "approve" ? "Payment approved. The subscription is active for its new 30-day billing period." : "Payment request rejected." });
   } catch (error) {
     console.error("Review payment request error:", error.message);
     return res.status(error.status || 500).json({ success: false, message: error.status ? error.message : "Unable to review payment request." });
