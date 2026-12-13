@@ -12,6 +12,9 @@ const SubscriptionSchema = new mongoose.Schema({
   currentPeriodEnd: { type: Date, default: null },
   trialEndsAt: { type: Date, default: null },
   cancelledAt: { type: Date, default: null },
+  cancelAtPeriodEnd: { type: Boolean, default: false, index: true },
+  cancellationRequestedAt: { type: Date, default: null },
+  expiredAt: { type: Date, default: null },
 }, { timestamps: true });
 
 module.exports = mongoose.model("Subscription", SubscriptionSchema);
