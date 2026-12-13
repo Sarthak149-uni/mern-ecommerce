@@ -1,5 +1,7 @@
 const Store = require("../../models/Store");
 const StoreProduct = require("../../models/StoreProduct");
+const Subscription = require("../../models/Subscription");
+const { getPlan } = require("../../services/saas/plan-entitlements");
 
 const isHttpsUrl = (value) => {
   try { return new URL(value).protocol === "https:"; } catch { return false; }
@@ -42,6 +44,17 @@ const createStoreProduct = async (req, res) => {
   try {
     const store = await getOwnedStore(req.params.storeId, req.user.id);
     if (!store) return res.status(404).json({ success: false, message: "Store not found." });
+    const subscription = await Subscription.findOne({ storeId: store._id, ownerUserId: req.user.id }).lean();
+    const plan = getPlan(subscription?.planCode);
+    const currentProductCount = await StoreProduct.countDocuments({ storeId: store._id });
+    if (currentProductCount >= plan.productLimit) {
+      return res.status(403).json({
+        success: false,
+        code: "PLAN_PRODUCT_LIMIT",
+        message: "You have reached the product limit for your " + plan.name + " plan. Upgrade your plan to add more products.",
+        data: { planCode: plan.code, productLimit: plan.productLimit, productCount: currentProductCount },
+      });
+    }
     const product = await StoreProduct.create({
       storeId: store._id,
       ownerUserId: req.user.id,
