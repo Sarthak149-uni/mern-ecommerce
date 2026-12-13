@@ -3,7 +3,7 @@ const { authMiddleware } = require("../../middleware/auth");
 const { upload } = require("../../helpers/cloudinary");
 const { uploadPaymentProof } = require("../../controllers/saas/payment-proof-controller");
 const { getPaymentOptions, submitPaymentRequest, getMyPaymentRequests } = require("../../controllers/saas/manual-payments-controller");
-const { getPlans, getMyStores, createStore } = require("../../controllers/saas/stores-controller");
+const { getPlans, getMyStores, createStore, cancelSubscription } = require("../../controllers/saas/stores-controller");
 const {
   listStoreProducts,
   createStoreProduct,
@@ -22,6 +22,7 @@ router.get("/public/:slug/out/:productId", redirectStoreProduct);
 router.use(authMiddleware);
 router.get("/mine", getMyStores);
 router.post("/", createStore);
+router.post("/:storeId/subscription/cancel", cancelSubscription);
 router.post("/payment-proof", upload.single("payment_proof"), uploadPaymentProof);
 router.post("/payment-requests", submitPaymentRequest);
 router.get("/payment-requests/mine", getMyPaymentRequests);
