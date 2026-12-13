@@ -1,0 +1,86 @@
+const Store = require("../../models/Store");
+const Subscription = require("../../models/Subscription");
+
+const slugify = (value) => value
+  .toLowerCase()
+  .trim()
+  .replace(/[^a-z0-9]+/g, "-")
+  .replace(/^-|-$/g, "")
+  .slice(0, 60);
+
+const getMyStores = async (req, res) => {
+  try {
+    const stores = await Store.find({ ownerUserId: req.user.id }).sort({ createdAt: -1 }).lean();
+    const subscriptions = await Subscription.find({ ownerUserId: req.user.id }).lean();
+    const subscriptionByStore = new Map(subscriptions.map((item) => [String(item.storeId), item]));
+    return res.status(200).json({
+      success: true,
+      data: stores.map((store) => ({ ...store, subscription: subscriptionByStore.get(String(store._id)) || null })),
+    });
+  } catch (error) {
+    console.error("Fetch owner stores error:", error.message);
+    return res.status(500).json({ success: false, message: "Unable to load your stores." });
+  }
+};
+
+const createStore = async (req, res) => {
+  const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+  const description = typeof req.body?.description === "string" ? req.body.description.trim() : "";
+  const requestedMode = req.body?.affiliateMode;
+  const affiliateMode = ["owner", "platform", "hybrid"].includes(requestedMode) ? requestedMode : "hybrid";
+
+  if (name.length < 3 || name.length > 80) {
+    return res.status(400).json({ success: false, message: "Store name must be between 3 and 80 characters." });
+  }
+  if (description.length > 500) {
+    return res.status(400).json({ success: false, message: "Description must be 500 characters or fewer." });
+  }
+
+  try {
+    const existingStore = await Store.findOne({ ownerUserId: req.user.id }).select("_id");
+    if (existingStore) {
+      return res.status(409).json({ success: false, message: "Your account already has a store. Multiple stores will be available on eligible plans." });
+    }
+
+    const baseSlug = slugify(name);
+    if (!baseSlug) {
+      return res.status(400).json({ success: false, message: "Please choose a store name containing letters or numbers." });
+    }
+    let slug = baseSlug;
+    let suffix = 2;
+    while (await Store.exists({ slug })) {
+      slug = `${baseSlug}-${suffix++}`;
+    }
+
+    const store = await Store.create({
+      ownerUserId: req.user.id,
+      name,
+      slug,
+      description,
+      affiliateMode,
+      status: "active",
+    });
+
+    try {
+      const subscription = await Subscription.create({
+        storeId: store._id,
+        ownerUserId: req.user.id,
+        planCode: "free",
+        status: "active",
+        billingProvider: "manual",
+      });
+      return res.status(201).json({ success: true, data: { store, subscription } });
+    } catch (subscriptionError) {
+      await Store.deleteOne({ _id: store._id, ownerUserId: req.user.id });
+      throw subscriptionError;
+    }
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({ success: false, message: "That store URL is already taken. Please try another store name." });
+    }
+    console.error("Create store error:", error.message);
+    return res.status(500).json({ success: false, message: "Unable to create your store right now." });
+  }
+};
+
+module.exports = { getMyStores, createStore };
