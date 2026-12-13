@@ -18,7 +18,7 @@ function ShoppingProductTile({ product, handleGetProductDetails, handleAddtoCart
         <div className="relative">
           <img src={product?.image || "https://placehold.co/600x600?text=Product"} alt={product?.title} className="w-full h-[260px] object-cover" loading="lazy" />
           {isAffiliate ? (
-            <Badge className="absolute top-2 left-2 bg-indigo-600">Partner pick</Badge>
+            <Badge className="absolute top-2 left-2 bg-indigo-600">{product?.affiliateNetwork?.startsWith("Demo") ? "Demo link" : "Affiliate pick"}</Badge>
           ) : product?.totalStock === 0 ? (
             <Badge className="absolute top-2 left-2 bg-red-500">Out of stock</Badge>
           ) : product?.salePrice > 0 ? (
