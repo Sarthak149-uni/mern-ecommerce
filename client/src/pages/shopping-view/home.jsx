@@ -32,6 +32,17 @@ import { useToast } from "@/components/ui/use-toast";
 import ProductDetailsDialog from "@/components/shopping-view/product-details";
 import { getFeatureImages } from "@/store/common-slice";
 
+const affiliateMerchants = [
+  { slug: "myntra", name: "Myntra", categories: "Fashion, footwear & accessories" },
+  { slug: "flipkart", name: "Flipkart", categories: "Electronics, home, fashion & more" },
+  { slug: "ajio", name: "AJIO", categories: "Fashion & lifestyle" },
+  { slug: "dot-and-key", name: "Dot & Key", categories: "Skincare & beauty" },
+  { slug: "mcaffeine", name: "mCaffeine", categories: "Skincare & personal care" },
+  { slug: "the-man-company", name: "The Man Company", categories: "Men’s grooming" },
+  { slug: "nykaa", name: "Nykaa", categories: "Beauty, makeup & skincare" },
+  { slug: "dr-sheths", name: "Dr. Sheth’s", categories: "Skincare" },
+];
+
 const categoriesWithIcon = [
   { id: "men", label: "Men", icon: ShirtIcon },
   { id: "women", label: "Women", icon: CloudLightning },
@@ -161,6 +172,30 @@ function ShoppingHome() {
       <div className="border-b bg-amber-50 px-4 py-3 text-center text-xs text-amber-950">
         Some product links may be affiliate links. We may earn a commission from qualifying purchases at no extra cost to you. Prices and availability are set by the merchant.
       </div>
+      <section className="border-b bg-white px-4 py-12">
+        <div className="container mx-auto">
+          <div className="mb-7 text-center">
+            <p className="text-sm font-semibold uppercase tracking-wider text-blue-700">Shop our partner platforms</p>
+            <h2 className="mt-2 text-3xl font-bold text-slate-950">Explore trusted stores</h2>
+            <p className="mt-2 text-sm text-slate-600">Continue to our partner merchants through tracked affiliate links.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            {affiliateMerchants.map((merchant) => (
+              <a
+                key={merchant.slug}
+                href={`${import.meta.env.VITE_API_URL || "http://localhost:5000/api"}/shop/merchants/${merchant.slug}/out`}
+                target="_blank"
+                rel="sponsored nofollow noopener noreferrer"
+                className="rounded-xl border border-slate-200 bg-slate-50 p-5 transition hover:-translate-y-0.5 hover:border-slate-400 hover:shadow-md"
+              >
+                <h3 className="text-lg font-bold text-slate-950">{merchant.name}</h3>
+                <p className="mt-2 text-sm text-slate-600">{merchant.categories}</p>
+                <span className="mt-4 inline-flex text-sm font-semibold text-blue-700">Explore store ↗</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
       <section className="border-b bg-white px-4 py-8">
         <div className="container mx-auto flex flex-col items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-6 md:flex-row md:items-center">
           <div>
