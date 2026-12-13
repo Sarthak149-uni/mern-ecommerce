@@ -17,6 +17,7 @@ const shopReviewRouter = require("./routes/shop/review-routes");
 const commonFeatureRouter = require("./routes/common/feature-routes");
 const saasStoresRouter = require("./routes/saas/stores-routes");
 const shopMerchantsRouter = require("./routes/shop/merchants-routes");
+const { startFlipkartCatalogueScheduler } = require("./services/affiliate/flipkart-catalogue-scheduler");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
@@ -92,6 +93,7 @@ async function startServer() {
 
   await mongoose.connect(process.env.MONGODB_URI);
   console.log("MongoDB connected");
+  startFlipkartCatalogueScheduler();
 
   app.listen(PORT, () => console.log(`Server is running on port ${PORT}`));
 }

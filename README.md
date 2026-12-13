@@ -122,7 +122,7 @@ The default frontend API base is `http://localhost:5000/api`.
 |---|---|
 | `/api/health` | API/database health |
 | `/api/auth` | Registration, login, logout and session check |
-| `/api/admin/products` | Protected admin product management |
+| `/api/admin/products` | Protected admin product management and Flipkart catalogue sync |
 | `/api/admin/orders` | Protected admin order management |
 | `/api/shop/products` | Store product browsing |
 | `/api/shop/cart` | Authenticated customer cart |
@@ -192,6 +192,23 @@ npm run seed:affiliate
 ```
 
 The idempotent seed script inserts 12 sample catalogue entries and does not overwrite matching entries already present. Images are remote sample image URLs. The seed destinations are ordinary Amazon India search URLs, **not monetized affiliate links**. They are supplied only to demonstrate outbound navigation and click tracking.
+
+
+### Flipkart affiliate catalogue synchronisation
+
+When your Flipkart Affiliate account is approved and API credentials are issued, add these variables to the **Render backend environment** (never to Vercel or frontend code):
+
+```dotenv
+FLIPKART_AFFILIATE_ID=your_tracking_id
+FLIPKART_AFFILIATE_TOKEN=your_api_token
+FLIPKART_MAX_PAGES_PER_CATEGORY=100
+```
+
+The protected admin endpoint `POST /api/admin/products/sync/flipkart` imports the categories and product pages from Flipkart's official Affiliate Product Feed API. It uses the official feed directory, prefers the v1.1.0 feed variant, follows `nextUrl` pagination, and upserts products by Flipkart product ID so repeated imports update existing records instead of creating duplicates. The scheduler attempts an initial sync after backend startup and repeats every 12 hours when credentials are configured. Admins can also trigger a sync from **Admin → Product catalogue → Sync Flipkart catalogue**.
+
+The importer stores product title, description, brand, category, image, INR selling price, stock availability, merchant and the product-specific affiliate URL returned by Flipkart. Flipkart feed URLs are time-limited; the importer fetches the feed directory each run rather than persisting expired feed URLs. The per-category page limit is configurable to control catalogue size and API usage. Raise it gradually after confirming your account's feed access and service capacity.
+
+The importer does not run until both credentials are configured. It imports only the catalogue made available to your approved affiliate account; it cannot guarantee every product on the entire Flipkart marketplace is present. Check the affiliate programme's terms for permitted display, price freshness, image use and attribution. Product availability and prices can change; refresh the feed regularly and display a merchant verification note.
 
 ### Enable real affiliate commissions
 

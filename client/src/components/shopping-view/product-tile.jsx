@@ -18,7 +18,10 @@ function ShoppingProductTile({ product, handleGetProductDetails, handleAddtoCart
         <div className="relative">
           <img src={product?.image || "https://placehold.co/600x600?text=Product"} alt={product?.title} className="w-full h-[260px] object-cover" loading="lazy" />
           {isAffiliate ? (
-            <Badge className="absolute top-2 left-2 bg-indigo-600">{product?.affiliateNetwork?.startsWith("Demo") ? "Demo link" : "Affiliate pick"}</Badge>
+            <div className="absolute top-2 left-2 flex flex-wrap gap-1">
+              <Badge className="bg-indigo-600">{product?.affiliateNetwork?.startsWith("Demo") ? "Demo link" : "Affiliate pick"}</Badge>
+              {product?.sourceProvider === "flipkart" && product?.sourceInStock === false && <Badge variant="destructive">Reported unavailable</Badge>}
+            </div>
           ) : product?.totalStock === 0 ? (
             <Badge className="absolute top-2 left-2 bg-red-500">Out of stock</Badge>
           ) : product?.salePrice > 0 ? (
@@ -35,7 +38,7 @@ function ShoppingProductTile({ product, handleGetProductDetails, handleAddtoCart
             <span className={`${product?.salePrice > 0 ? "line-through text-muted-foreground" : ""} text-lg font-bold text-primary`}>{formatPrice(product?.price)}</span>
             {product?.salePrice > 0 && <span className="text-lg font-bold text-primary">{formatPrice(product?.salePrice)}</span>}
           </div>
-          {isAffiliate && <p className="mt-2 text-xs text-muted-foreground">Sold by {product?.merchantName || "partner merchant"}</p>}
+          {isAffiliate && <p className="mt-2 text-xs text-muted-foreground">Sold by {product?.merchantName || "partner merchant"}{product?.sourceProvider === "flipkart" && product?.sourceLastSyncedAt ? ` · Updated ${new Date(product.sourceLastSyncedAt).toLocaleDateString("en-IN")}` : ""}</p>}
         </CardContent>
       </div>
       <CardFooter>
