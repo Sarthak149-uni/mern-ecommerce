@@ -21,7 +21,7 @@ const importAffiliateProducts = async (req, res) => {
     const operations = [];
     rows.forEach((row, index) => {
       const line = index + 2;
-      const required = ["title", "category", "brand", "merchantName", "affiliateUrl"];
+      const required = ["title", "category", "brand", "price", "merchantName", "affiliateUrl"];
       const missing = required.filter((key) => typeof row?.[key] !== "string" || !row[key].trim());
       const price = Number(row?.price);
       if (missing.length) { errors.push({ row: line, message: `Missing fields: ${missing.join(", ")}.` }); return; }
