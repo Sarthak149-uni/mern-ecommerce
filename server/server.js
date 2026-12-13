@@ -15,6 +15,7 @@ const shopOrderRouter = require("./routes/shop/order-routes");
 const shopSearchRouter = require("./routes/shop/search-routes");
 const shopReviewRouter = require("./routes/shop/review-routes");
 const commonFeatureRouter = require("./routes/common/feature-routes");
+const saasStoresRouter = require("./routes/saas/stores-routes");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
@@ -66,6 +67,7 @@ app.use("/api/shop/order", shopOrderRouter);
 app.use("/api/shop/search", shopSearchRouter);
 app.use("/api/shop/review", shopReviewRouter);
 app.use("/api/common/feature", commonFeatureRouter);
+app.use("/api/saas/stores", saasStoresRouter);
 
 app.use((req, res) => {
   res.status(404).json({ success: false, message: "Route not found" });
