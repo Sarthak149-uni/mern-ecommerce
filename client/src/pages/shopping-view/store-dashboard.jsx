@@ -67,7 +67,7 @@ export default function StoreDashboard() {
     setBrandingDescription(activeStore.description || "");
     setPrimaryColor(activeStore.theme?.primaryColor || "#111827");
     setAccentColor(activeStore.theme?.accentColor || "#2563eb");
-  }, [activeStoreId, activeStore?.updatedAt]);
+  }, [activeStore]);
 
   const handleSelectStore = async (storeId) => {
     setActiveStoreId(storeId);
