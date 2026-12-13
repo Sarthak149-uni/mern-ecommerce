@@ -8,6 +8,7 @@ const {
 } = require("../../controllers/admin/products-controller");
 const { upload } = require("../../helpers/cloudinary");
 const { syncFlipkartProducts } = require("../../controllers/admin/affiliate-sync-controller");
+const { importAffiliateProducts } = require("../../controllers/admin/manual-affiliate-import-controller");
 const { authMiddleware, adminMiddleware } = require("../../middleware/auth");
 
 const router = express.Router();
@@ -21,5 +22,6 @@ router.put("/edit/:id", editProduct);
 router.delete("/delete/:id", deleteProduct);
 router.get("/get", fetchAllProducts);
 router.post("/sync/flipkart", syncFlipkartProducts);
+router.post("/import-affiliate-csv", importAffiliateProducts);
 
 module.exports = router;
