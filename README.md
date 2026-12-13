@@ -1,6 +1,6 @@
 # MERN E-Commerce Platform
 
-A full-stack e-commerce application built with React, Vite, Redux Toolkit, Node.js, Express and MongoDB. It includes customer authentication, product discovery, shopping cart, saved delivery addresses, Cash on Delivery checkout, optional PayPal checkout, order history, reviews and administrative product/order management.
+A full-stack MERN storefront with an affiliate catalogue and optional inventory products. Visitors can discover products, compare catalogue prices and continue to external merchants through tracked outbound links. The existing customer account, cart and order workflows remain available for inventory listings.
 
 > **Project status:** Core security and configuration hardening is in progress. Configure your own secrets and run the verification steps below before deployment. Do not use real customer payments until PayPal sandbox and database transaction flows have been tested end-to-end.
 
@@ -21,7 +21,9 @@ A full-stack e-commerce application built with React, Vite, Redux Toolkit, Node.
 
 ### Customer
 - Register and sign in with hashed passwords and an HttpOnly session cookie.
-- Browse, search and filter products.
+- Browse, search and filter affiliate and inventory products.
+- Open merchant destinations through a tracked redirect endpoint; outbound affiliate clicks are counted per product.
+- Affiliate products are checked out on the merchant's website, not through this site's cart. Inventory products continue to use the existing cart and order flow.
 - Add products to a persistent cart and update quantities.
 - Save and manage delivery addresses.
 - Place Cash on Delivery orders using server-side product pricing and transactional stock reservation.
@@ -30,7 +32,8 @@ A full-stack e-commerce application built with React, Vite, Redux Toolkit, Node.
 - Submit product reviews for products in paid orders.
 
 ### Administration
-- Manage product listings and product images.
+- Manage inventory and affiliate product listings, merchant destinations and product images.
+- View outbound click totals for each affiliate product.
 - Review customer orders and update their fulfilment status.
 - Administrative product and order endpoints require a signed-in account with the admin role.
 
@@ -170,6 +173,38 @@ Also verify session restoration, rejected guest admin/cart/order calls, cross-ac
 - [ ] Configure Cloudinary for image uploads.
 - [ ] Create the administrator account through a trusted process.
 - [ ] Run lint/build and the complete security/payment test checklist.
+
+## Affiliate storefront setup
+
+The project supports two product types:
+
+- **Affiliate**: visitors click through to an external merchant. The API increments `affiliateClicks` and redirects to the product's configured HTTPS destination. The merchant handles payment, delivery, returns and refunds.
+- **Inventory**: products remain in the existing local cart and order workflow.
+
+### Populate the demo catalogue
+
+After configuring `server/.env` with your Atlas `MONGODB_URI`, run:
+
+```bash
+cd server
+npm install
+npm run seed:affiliate
+```
+
+The idempotent seed script inserts 12 sample catalogue entries and does not overwrite matching entries already present. Images are remote sample image URLs. The seed destinations are ordinary Amazon India search URLs, **not monetized affiliate links**. They are supplied only to demonstrate outbound navigation and click tracking.
+
+### Enable real affiliate commissions
+
+1. Apply to an affiliate programme for the merchant(s) you intend to promote (for example, Amazon Associates India, if eligible).
+2. Wait for approval and follow the programme's disclosure, traffic, content and link-placement rules.
+3. Replace each demo destination in **Admin → Products → Edit** with the exact HTTPS tracking URL issued by the affiliate network.
+4. Set the merchant and affiliate network labels accurately.
+5. Publish a clear affiliate disclosure near product recommendations and in the site footer/legal pages.
+6. Verify click reporting and purchases inside the affiliate network dashboard. This app tracks outbound clicks only; it cannot independently confirm merchant orders or commission.
+
+Do not invent tracking IDs, copy another publisher's tag, or claim that demo links earn commission. Merchant prices, product availability, specifications and images can change; verify them against the merchant before publishing. Only use product imagery and brand assets you are authorized to use.
+
+The outbound redirect endpoint is `GET /api/shop/products/out/:id`. It only redirects to configured HTTPS URLs on products marked as affiliate listings.
 
 ## Author
 
