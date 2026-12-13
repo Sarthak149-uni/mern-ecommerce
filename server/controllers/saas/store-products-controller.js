@@ -134,34 +134,39 @@ const getPublicStore = async (req, res) => {
 
 const redirectStoreProduct = async (req, res) => {
   try {
-    const store = await Store.findOne({ slug: req.params.slug, status: "active" }).select("_id ownerUserId");
+    const store = await Store.findOne({ slug: req.params.slug, status: "active" }).select("_id ownerUserId affiliateMode");
     if (!store) return res.status(404).json({ success: false, message: "Store not found." });
     let affiliateUrl = "";
     let clickedProduct = null;
     let sourceType = "";
     if (req.query.source === "platform" && store.affiliateMode !== "owner") {
-      const product = await Product.findOneAndUpdate(
+      clickedProduct = await Product.findOneAndUpdate(
         { _id: req.params.productId, listingType: "affiliate", affiliateUrl: { $ne: "" }, sourceInStock: true },
         { $inc: { affiliateClicks: 1 } },
         { new: true, projection: { affiliateUrl: 1, title: 1, merchantName: 1 } }
       );
-      clickedProduct = product;
       sourceType = "platform";
-      clickedProduct = product;
-      sourceType = "owner";
-      affiliateUrl = product?.affiliateUrl || "";
     } else if (!req.query.source || req.query.source === "owner") {
-      const product = await StoreProduct.findOneAndUpdate(
+      clickedProduct = await StoreProduct.findOneAndUpdate(
         { _id: req.params.productId, storeId: store._id, status: "active" },
         { $inc: { clicks: 1 } },
-        { new: true, projection: { affiliateUrl: 1 } }
+        { new: true, projection: { affiliateUrl: 1, title: 1, merchantName: 1 } }
       );
-      affiliateUrl = product?.affiliateUrl || "";
+      sourceType = "owner";
     }
-    if (!isHttpsUrl(affiliateUrl)) {
+    affiliateUrl = clickedProduct?.affiliateUrl || "";
+    if (!isHttpsUrl(affiliateUrl) || !clickedProduct) {
       return res.status(404).json({ success: false, message: "Product link not found or no longer available." });
     }
-    await StoreClick.create({ storeId: store._id, ownerUserId: store.ownerUserId, productId: clickedProduct._id, productTitle: clickedProduct.title || "", merchantName: clickedProduct.merchantName || "Unknown", sourceType, clickedAt: new Date() });
+    await StoreClick.create({
+      storeId: store._id,
+      ownerUserId: store.ownerUserId,
+      productId: clickedProduct._id,
+      productTitle: clickedProduct.title || "",
+      merchantName: clickedProduct.merchantName || "Unknown",
+      sourceType,
+      clickedAt: new Date(),
+    });
     return res.redirect(302, affiliateUrl);
   } catch (error) {
     console.error("Store affiliate redirect error:", error.message);
