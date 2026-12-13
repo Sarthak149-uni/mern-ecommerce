@@ -84,7 +84,8 @@ const editProduct = async (req, res) => {
     const candidate = normalizeProduct({ ...current.toObject(), ...updates });
     const error = validateProduct(candidate);
     if (error) return res.status(400).json({ success: false, message: error });
-    const updated = await Product.findByIdAndUpdate(req.params.id, { $set: candidate }, { new: true, runValidators: true });
+    const safeUpdates = Object.fromEntries(["image", "title", "description", "category", "brand", "price", "salePrice", "totalStock", "listingType", "merchantName", "affiliateUrl", "affiliateNetwork"].map((key) => [key, candidate[key]]));
+    const updated = await Product.findByIdAndUpdate(req.params.id, { $set: safeUpdates }, { new: true, runValidators: true });
     return res.status(200).json({ success: true, data: updated });
   } catch (error) {
     console.error("Edit product error:", error.message);
