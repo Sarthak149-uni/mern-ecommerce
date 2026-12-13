@@ -92,7 +92,8 @@ function AdminProducts() {
       if (products.length > 200) throw new Error("Import is limited to 200 products per upload.");
       const apiBase = import.meta.env.PROD ? "/api" : import.meta.env.VITE_API_URL || "http://localhost:5000/api";
       const response = await axios.post(apiBase + "/admin/products/import-affiliate-csv", { products }, { withCredentials: true });
-      toast({ title: "Affiliate products imported", description: String(response.data?.data?.imported || products.length) + " products added." });
+      const result = response.data?.data || {};
+      toast({ title: "Affiliate catalogue updated", description: `${result.added || 0} added · ${result.updated || 0} updated · ${result.unchanged || 0} unchanged.` });
       dispatch(fetchAllProducts());
     } catch (error) {
       const details = error.response?.data?.errors?.slice(0, 3).map((item) => "Row " + item.row + ": " + item.message).join(" ");

@@ -219,7 +219,7 @@ For merchants without an approved product-feed/API integration, use the protecte
 2. In EarnKaro, use **Make Links** to generate the product-specific Profit Link. Do not use a generic merchant homepage link for a product listing.
 3. Download the CSV template from Admin → Product catalogue.
 4. Add product details and paste the exact EarnKaro Profit Link into `affiliateUrl`.
-5. Upload the CSV. The server validates all rows and imports none if any row is invalid. Each upload is limited to 200 rows.
+5. Upload the CSV. The server validates all rows and imports none if any row is invalid. Each upload is limited to 200 rows. Re-importing the same merchant + Profit Link updates its product details instead of creating another listing; affiliate click counts are preserved. Duplicate merchant + Profit Link rows within one CSV are rejected. The import result reports added, updated and unchanged counts.
 6. Check product details and the destination link in Admin before promoting the product.
 
 Required columns: `title`, `category`, `brand`, `price`, `merchantName`, `affiliateUrl`. Optional columns: `description`, `image`. Merchant names must match the supported names in the import form. Affiliate destinations must be HTTPS. Use only product images you have permission to display. Prices and stock can change; review them before publishing and refresh them regularly.
