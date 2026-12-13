@@ -37,7 +37,8 @@ export default function StoreDashboard() {
     setMessage("");
     try {
       const response = await api.post("/saas/stores", { name, description, affiliateMode: "hybrid" });
-      setStores((current) => [response.data.data, ...current]);
+      const created = response.data.data;
+      setStores((current) => [{ ...created.store, subscription: created.subscription }, ...current]);
       setName("");
       setDescription("");
       setMessage("Your affiliate store workspace has been created.");
