@@ -3,6 +3,7 @@ const StoreProduct = require("../../models/StoreProduct");
 const Product = require("../../models/Product");
 const Subscription = require("../../models/Subscription");
 const { getPlan } = require("../../services/saas/plan-entitlements");
+const { isPeriodOver } = require("../../services/saas/subscription-lifecycle");
 
 const isHttpsUrl = (value) => {
   try { return new URL(value).protocol === "https:"; } catch { return false; }
@@ -45,7 +46,14 @@ const createStoreProduct = async (req, res) => {
   try {
     const store = await getOwnedStore(req.params.storeId, req.user.id);
     if (!store) return res.status(404).json({ success: false, message: "Store not found." });
-    const subscription = await Subscription.findOne({ storeId: store._id, ownerUserId: req.user.id }).lean();
+    const subscription = await Subscription.findOne({ storeId: store._id, ownerUserId: req.user.id });
+    if (subscription?.status === "active" && isPeriodOver(subscription)) {
+      subscription.status = "expired";
+      subscription.planCode = "free";
+      subscription.expiredAt = new Date();
+      subscription.cancelAtPeriodEnd = false;
+      await subscription.save();
+    }
     const plan = getPlan(subscription?.planCode);
     const currentProductCount = await StoreProduct.countDocuments({ storeId: store._id });
     if (currentProductCount >= plan.productLimit) {
