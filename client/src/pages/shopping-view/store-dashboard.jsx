@@ -20,6 +20,12 @@ export default function StoreDashboard() {
   const [productForm, setProductForm] = useState(emptyProduct);
   const [storeName, setStoreName] = useState("");
   const [storeDescription, setStoreDescription] = useState("");
+  const [brandingName, setBrandingName] = useState("");
+  const [brandingDescription, setBrandingDescription] = useState("");
+  const [primaryColor, setPrimaryColor] = useState("#111827");
+  const [accentColor, setAccentColor] = useState("#2563eb");
+  const [brandingBusy, setBrandingBusy] = useState(false);
+  const [logoBusy, setLogoBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [creatingStore, setCreatingStore] = useState(false);
@@ -55,6 +61,14 @@ export default function StoreDashboard() {
 
   useEffect(() => { loadStores(); }, []);
 
+  useEffect(() => {
+    if (!activeStore) return;
+    setBrandingName(activeStore.name || "");
+    setBrandingDescription(activeStore.description || "");
+    setPrimaryColor(activeStore.theme?.primaryColor || "#111827");
+    setAccentColor(activeStore.theme?.accentColor || "#2563eb");
+  }, [activeStoreId, activeStore?.updatedAt]);
+
   const handleSelectStore = async (storeId) => {
     setActiveStoreId(storeId);
     setError("");
@@ -75,6 +89,30 @@ export default function StoreDashboard() {
     } finally { setCreatingStore(false); }
   };
 
+  const handleSaveBranding = async (event) => {
+    event.preventDefault();
+    if (!activeStoreId) return;
+    setBrandingBusy(true); setError(""); setMessage("");
+    try {
+      await api.put("/saas/stores/" + activeStoreId + "/branding", { name: brandingName, description: brandingDescription, primaryColor, accentColor });
+      await loadStores(activeStoreId);
+      setMessage("Store branding saved successfully.");
+    } catch (requestError) { setError(requestError.response?.data?.message || "Unable to save store branding."); }
+    finally { setBrandingBusy(false); }
+  };
+
+  const handleLogoUpload = async (event) => {
+    const file = event.target.files?.[0]; event.target.value = "";
+    if (!file || !activeStoreId) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) { setError("Choose a JPEG, PNG or WebP logo no larger than 5 MB."); return; }
+    setLogoBusy(true); setError(""); setMessage("");
+    try {
+      const form = new FormData(); form.append("store_logo", file);
+      await api.post("/saas/stores/" + activeStoreId + "/logo", form);
+      await loadStores(activeStoreId); setMessage("Store logo uploaded successfully.");
+    } catch (requestError) { setError(requestError.response?.data?.message || "Unable to upload store logo."); }
+    finally { setLogoBusy(false); }
+  };
   const handleAddProduct = async (event) => {
     event.preventDefault();
     if (!activeStoreId) return;
