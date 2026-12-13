@@ -3,6 +3,7 @@ const Subscription = require("../../models/Subscription");
 const StoreProduct = require("../../models/StoreProduct");
 const { getPlan, getPublicPlans } = require("../../services/saas/plan-entitlements");
 const { isPeriodOver } = require("../../services/saas/subscription-lifecycle");
+const { imageUploadUtil } = require("../../helpers/cloudinary");
 
 const slugify = (value) => value
   .toLowerCase()
@@ -164,4 +165,47 @@ const createStore = async (req, res) => {
   }
 };
 
-module.exports = { getPlans, getMyStores, createStore, cancelSubscription };
+
+const updateStoreBranding = async (req, res) => {
+  try {
+    const store = await Store.findOne({ _id: req.params.storeId, ownerUserId: req.user.id, status: "active" });
+    if (!store) return res.status(404).json({ success: false, message: "Store not found." });
+    const { name, description, primaryColor, accentColor } = req.body || {};
+    if (name !== undefined && (typeof name !== "string" || name.trim().length < 3 || name.trim().length > 80)) {
+      return res.status(400).json({ success: false, message: "Store name must be between 3 and 80 characters." });
+    }
+    if (description !== undefined && (typeof description !== "string" || description.trim().length > 500)) {
+      return res.status(400).json({ success: false, message: "Description must be 500 characters or fewer." });
+    }
+    const colorPattern = /^#[0-9a-fA-F]{6}$/;
+    if (primaryColor !== undefined && !colorPattern.test(primaryColor)) return res.status(400).json({ success: false, message: "Primary colour must be a six-digit hex colour." });
+    if (accentColor !== undefined && !colorPattern.test(accentColor)) return res.status(400).json({ success: false, message: "Accent colour must be a six-digit hex colour." });
+    if (name !== undefined) store.name = name.trim();
+    if (description !== undefined) store.description = description.trim();
+    if (primaryColor !== undefined) store.theme.primaryColor = primaryColor;
+    if (accentColor !== undefined) store.theme.accentColor = accentColor;
+    await store.save();
+    return res.status(200).json({ success: true, message: "Store branding updated.", data: store });
+  } catch (error) {
+    console.error("Update store branding error:", error.message);
+    return res.status(500).json({ success: false, message: "Unable to update store branding." });
+  }
+};
+
+const uploadStoreLogo = async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ success: false, message: "Choose a logo image first." });
+    const store = await Store.findOne({ _id: req.params.storeId, ownerUserId: req.user.id, status: "active" });
+    if (!store) return res.status(404).json({ success: false, message: "Store not found." });
+    const dataUri = "data:" + req.file.mimetype + ";base64," + Buffer.from(req.file.buffer).toString("base64");
+    const uploaded = await imageUploadUtil(dataUri);
+    store.logo = uploaded.secure_url || uploaded.url;
+    await store.save();
+    return res.status(200).json({ success: true, message: "Store logo uploaded.", data: { logo: store.logo } });
+  } catch (error) {
+    console.error("Store logo upload error:", error.message);
+    return res.status(503).json({ success: false, message: error.message.includes("not configured") ? error.message : "Unable to upload store logo." });
+  }
+};
+
+module.exports = { getPlans, getMyStores, createStore, cancelSubscription, updateStoreBranding, uploadStoreLogo };
