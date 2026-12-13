@@ -15,7 +15,14 @@ const ProductSchema = new mongoose.Schema({
   affiliateUrl: { type: String, trim: true, maxlength: 2048, default: "" },
   affiliateNetwork: { type: String, trim: true, maxlength: 80, default: "" },
   affiliateClicks: { type: Number, min: 0, default: 0 },
+  sourceProvider: { type: String, trim: true, default: "", index: true },
+  sourceProductId: { type: String, trim: true, default: "" },
+  sourceCategory: { type: String, trim: true, default: "" },
+  sourceInStock: { type: Boolean, default: true },
+  sourceLastSyncedAt: { type: Date, default: null },
 }, { timestamps: true });
+
+ProductSchema.index({ sourceProvider: 1, sourceProductId: 1 }, { unique: true, partialFilterExpression: { sourceProvider: "flipkart", sourceProductId: { $type: "string", $gt: "" } } });
 
 ProductSchema.index({ title: "text", description: "text", brand: "text", category: "text" });
 
