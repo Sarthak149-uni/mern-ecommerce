@@ -90,7 +90,7 @@ function AdminProducts() {
     try {
       const products = parseCsv(await file.text());
       if (products.length > 200) throw new Error("Import is limited to 200 products per upload.");
-      const apiBase = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+      const apiBase = import.meta.env.PROD ? "/api" : import.meta.env.VITE_API_URL || "http://localhost:5000/api";
       const response = await axios.post(apiBase + "/admin/products/import-affiliate-csv", { products }, { withCredentials: true });
       toast({ title: "Affiliate products imported", description: String(response.data?.data?.imported || products.length) + " products added." });
       dispatch(fetchAllProducts());
@@ -102,7 +102,7 @@ function AdminProducts() {
   async function handleFlipkartSync() {
     setSyncingFlipkart(true);
     try {
-      const apiBase = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+      const apiBase = import.meta.env.PROD ? "/api" : import.meta.env.VITE_API_URL || "http://localhost:5000/api";
       const response = await axios.post(`${apiBase}/admin/products/sync/flipkart`, {}, { withCredentials: true });
       const result = response.data?.data || {};
       toast({ title: "Flipkart catalogue synchronised", description: `${result.categoriesProcessed || 0} categories processed; ${result.productsUpsertedOrUpdated || 0} products added or updated.` });
