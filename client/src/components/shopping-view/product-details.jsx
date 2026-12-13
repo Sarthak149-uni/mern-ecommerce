@@ -93,7 +93,7 @@ function ProductDetailsDialog({ open, setOpen, productDetails }) {
               <Button asChild className="w-full">
                 <a href={`${apiBase}/shop/products/out/${productDetails?._id}`} target="_blank" rel="sponsored nofollow noopener noreferrer">Continue to {productDetails?.merchantName || "merchant"}</a>
               </Button>
-              <p className="text-xs text-muted-foreground">We may earn a commission from qualifying purchases through approved affiliate links. This demo destination is not yet commission-enabled.</p>
+              <p className="text-xs text-muted-foreground">We may earn a commission from qualifying purchases through approved affiliate links. {productDetails?.affiliateNetwork?.startsWith("Demo") ? "This sample destination is not commission-enabled yet." : "The merchant processes the purchase and controls final price and availability."}</p>
             </div>
           ) : (
             <div className="mt-2 mb-5">
