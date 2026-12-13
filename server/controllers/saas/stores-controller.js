@@ -2,6 +2,7 @@ const Store = require("../../models/Store");
 const Subscription = require("../../models/Subscription");
 const StoreProduct = require("../../models/StoreProduct");
 const { getPlan, getPublicPlans } = require("../../services/saas/plan-entitlements");
+const { isPeriodOver } = require("../../services/saas/subscription-lifecycle");
 
 const slugify = (value) => value
   .toLowerCase()
@@ -15,8 +16,18 @@ const getPlans = (_req, res) => res.status(200).json({ success: true, data: getP
 const getMyStores = async (req, res) => {
   try {
     const stores = await Store.find({ ownerUserId: req.user.id }).sort({ createdAt: -1 }).lean();
-    const subscriptions = await Subscription.find({ ownerUserId: req.user.id }).lean();
-    const subscriptionByStore = new Map(subscriptions.map((item) => [String(item.storeId), item]));
+    const subscriptions = await Subscription.find({ ownerUserId: req.user.id });
+    const now = new Date();
+    for (const subscription of subscriptions) {
+      if (subscription.status === "active" && isPeriodOver(subscription, now)) {
+        subscription.status = "expired";
+        subscription.planCode = "free";
+        subscription.expiredAt = now;
+        subscription.cancelAtPeriodEnd = false;
+        await subscription.save();
+      }
+    }
+    const subscriptionByStore = new Map(subscriptions.map((item) => [String(item.storeId), item.toObject()]));
     const data = await Promise.all(stores.map(async (store) => {
       const subscription = subscriptionByStore.get(String(store._id)) || null;
       const plan = getPlan(subscription?.planCode);
@@ -31,6 +42,39 @@ const getMyStores = async (req, res) => {
   } catch (error) {
     console.error("Fetch owner stores error:", error.message);
     return res.status(500).json({ success: false, message: "Unable to load your stores." });
+  }
+};
+
+const cancelSubscription = async (req, res) => {
+  try {
+    const store = await Store.findOne({ _id: req.params.storeId, ownerUserId: req.user.id });
+    if (!store) return res.status(404).json({ success: false, message: "Store not found." });
+    const subscription = await Subscription.findOne({ storeId: store._id, ownerUserId: req.user.id });
+    if (!subscription || subscription.planCode === "free" || subscription.status !== "active") {
+      return res.status(409).json({ success: false, message: "There is no active paid subscription to cancel." });
+    }
+    if (!subscription.currentPeriodEnd || new Date(subscription.currentPeriodEnd) <= new Date()) {
+      subscription.status = "expired";
+      subscription.planCode = "free";
+      subscription.expiredAt = new Date();
+      subscription.cancelAtPeriodEnd = false;
+      await subscription.save();
+      return res.status(409).json({ success: false, message: "This subscription has already expired." });
+    }
+    if (subscription.cancelAtPeriodEnd) {
+      return res.status(409).json({ success: false, message: "Cancellation is already scheduled for the end of this billing period." });
+    }
+    subscription.cancelAtPeriodEnd = true;
+    subscription.cancellationRequestedAt = new Date();
+    await subscription.save();
+    return res.status(200).json({
+      success: true,
+      message: "Cancellation scheduled. Your paid plan remains active until the current period ends.",
+      data: { currentPeriodEnd: subscription.currentPeriodEnd, cancelAtPeriodEnd: true },
+    });
+  } catch (error) {
+    console.error("Cancel subscription error:", error.message);
+    return res.status(500).json({ success: false, message: "Unable to schedule subscription cancellation." });
   }
 };
 
@@ -94,4 +138,4 @@ const createStore = async (req, res) => {
   }
 };
 
-module.exports = { getPlans, getMyStores, createStore };
+module.exports = { getPlans, getMyStores, createStore, cancelSubscription };
