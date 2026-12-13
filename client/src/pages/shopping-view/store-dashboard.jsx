@@ -111,6 +111,8 @@ export default function StoreDashboard() {
               </Card>
             ))}
 
+            <SaasBilling stores={stores} />
+
             <Card>
               <CardHeader><CardTitle>Add an affiliate product</CardTitle></CardHeader>
               <CardContent>
