@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Boxes, CircleDollarSign, Clock3, ImagePlus, PackageCheck, RefreshCw, ShoppingBag, Sparkles, TrendingUp, Users } from "lucide-react";
+import { ArrowUpRight, Boxes, CircleDollarSign, Clock3, ImagePlus, PackageCheck, RefreshCw, ShoppingBag, Sparkles, TrendingUp } from "lucide-react";
 import ProductImageUpload from "@/components/admin-view/image-upload";
 import { Button } from "@/components/ui/button";
 import { addFeatureImage, getFeatureImages } from "@/store/common-slice";

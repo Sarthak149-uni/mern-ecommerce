@@ -1,4 +1,4 @@
-import { AlignJustify, Bell, LogOut, Search } from "lucide-react";
+import { AlignJustify, LogOut, Search } from "lucide-react";
 import { Button } from "../ui/button";
 import { useDispatch, useSelector } from "react-redux";
 import { logoutUser } from "@/store/auth-slice";
