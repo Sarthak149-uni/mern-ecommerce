@@ -1,5 +1,7 @@
 const Store = require("../../models/Store");
 const Subscription = require("../../models/Subscription");
+const StoreProduct = require("../../models/StoreProduct");
+const { getPlan, getPublicPlans } = require("../../services/saas/plan-entitlements");
 
 const slugify = (value) => value
   .toLowerCase()
@@ -8,15 +10,24 @@ const slugify = (value) => value
   .replace(/^-|-$/g, "")
   .slice(0, 60);
 
+const getPlans = (_req, res) => res.status(200).json({ success: true, data: getPublicPlans() });
+
 const getMyStores = async (req, res) => {
   try {
     const stores = await Store.find({ ownerUserId: req.user.id }).sort({ createdAt: -1 }).lean();
     const subscriptions = await Subscription.find({ ownerUserId: req.user.id }).lean();
     const subscriptionByStore = new Map(subscriptions.map((item) => [String(item.storeId), item]));
-    return res.status(200).json({
-      success: true,
-      data: stores.map((store) => ({ ...store, subscription: subscriptionByStore.get(String(store._id)) || null })),
-    });
+    const data = await Promise.all(stores.map(async (store) => {
+      const subscription = subscriptionByStore.get(String(store._id)) || null;
+      const plan = getPlan(subscription?.planCode);
+      const productCount = await StoreProduct.countDocuments({ storeId: store._id });
+      return {
+        ...store, subscription,
+        usage: { products: productCount, productLimit: plan.productLimit, remainingProducts: Math.max(0, plan.productLimit - productCount) },
+        plan: { code: plan.code, name: plan.name, productLimit: plan.productLimit, storeLimit: plan.storeLimit, features: plan.features },
+      };
+    }));
+    return res.status(200).json({ success: true, data });
   } catch (error) {
     console.error("Fetch owner stores error:", error.message);
     return res.status(500).json({ success: false, message: "Unable to load your stores." });
@@ -83,4 +94,4 @@ const createStore = async (req, res) => {
   }
 };
 
-module.exports = { getMyStores, createStore };
+module.exports = { getPlans, getMyStores, createStore };
