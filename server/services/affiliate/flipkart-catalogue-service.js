@@ -1,7 +1,7 @@
 const Product = require("../../models/Product");
 
 const API_HOST = "affiliate-api.flipkart.net";
-const MAX_PAGES_PER_CATEGORY = Number(process.env.FLIPKART_MAX_PAGES_PER_CATEGORY || 100);
+const MAX_PAGES_PER_CATEGORY = Number(process.env.FLIPKART_MAX_PAGES_PER_CATEGORY || 1000);
 const PAGE_DELAY_MS = 250;
 
 const credentials = () => ({
@@ -51,6 +51,7 @@ const normalizeFeedItem = (item, categoryName) => {
   try {
     const url = new URL(destination);
     if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    if (url.protocol === "http:") url.protocol = "https:";
     affiliateUrl = url.toString();
   } catch { return null; }
 
