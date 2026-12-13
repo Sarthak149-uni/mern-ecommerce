@@ -2,6 +2,7 @@ const Store = require("../../models/Store");
 const StoreProduct = require("../../models/StoreProduct");
 const Product = require("../../models/Product");
 const Subscription = require("../../models/Subscription");
+const StoreClick = require("../../models/StoreClick");
 const { getPlan } = require("../../services/saas/plan-entitlements");
 const { isPeriodOver } = require("../../services/saas/subscription-lifecycle");
 
@@ -133,15 +134,21 @@ const getPublicStore = async (req, res) => {
 
 const redirectStoreProduct = async (req, res) => {
   try {
-    const store = await Store.findOne({ slug: req.params.slug, status: "active" }).select("_id");
+    const store = await Store.findOne({ slug: req.params.slug, status: "active" }).select("_id ownerUserId");
     if (!store) return res.status(404).json({ success: false, message: "Store not found." });
     let affiliateUrl = "";
+    let clickedProduct = null;
+    let sourceType = "";
     if (req.query.source === "platform" && store.affiliateMode !== "owner") {
       const product = await Product.findOneAndUpdate(
         { _id: req.params.productId, listingType: "affiliate", affiliateUrl: { $ne: "" }, sourceInStock: true },
         { $inc: { affiliateClicks: 1 } },
-        { new: true, projection: { affiliateUrl: 1 } }
+        { new: true, projection: { affiliateUrl: 1, title: 1, merchantName: 1 } }
       );
+      clickedProduct = product;
+      sourceType = "platform";
+      clickedProduct = product;
+      sourceType = "owner";
       affiliateUrl = product?.affiliateUrl || "";
     } else if (!req.query.source || req.query.source === "owner") {
       const product = await StoreProduct.findOneAndUpdate(
@@ -154,6 +161,7 @@ const redirectStoreProduct = async (req, res) => {
     if (!isHttpsUrl(affiliateUrl)) {
       return res.status(404).json({ success: false, message: "Product link not found or no longer available." });
     }
+    await StoreClick.create({ storeId: store._id, ownerUserId: store.ownerUserId, productId: clickedProduct._id, productTitle: clickedProduct.title || "", merchantName: clickedProduct.merchantName || "Unknown", sourceType, clickedAt: new Date() });
     return res.redirect(302, affiliateUrl);
   } catch (error) {
     console.error("Store affiliate redirect error:", error.message);
