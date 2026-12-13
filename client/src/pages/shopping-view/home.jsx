@@ -161,6 +161,16 @@ function ShoppingHome() {
       <div className="border-b bg-amber-50 px-4 py-3 text-center text-xs text-amber-950">
         Some product links may be affiliate links. We may earn a commission from qualifying purchases at no extra cost to you. Prices and availability are set by the merchant.
       </div>
+      <section className="border-b bg-white px-4 py-8">
+        <div className="container mx-auto flex flex-col items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-6 md:flex-row md:items-center">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-wider text-blue-700">Build your business</p>
+            <h2 className="mt-1 text-2xl font-bold text-slate-950">Launch your own affiliate storefront</h2>
+            <p className="mt-2 max-w-2xl text-sm text-slate-600">Create a branded store workspace and prepare to manage your own affiliate product links.</p>
+          </div>
+          <Button onClick={() => navigate("/shop/store-dashboard")}>Create your store</Button>
+        </div>
+      </section>
       <section className="py-12 bg-gray-50">
         <div className="container mx-auto px-4">
           <h2 className="text-3xl font-bold text-center mb-8">
