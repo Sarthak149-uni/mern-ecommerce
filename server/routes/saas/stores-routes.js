@@ -1,5 +1,6 @@
 const express = require("express");
 const { authMiddleware } = require("../../middleware/auth");
+const { getPaymentOptions, submitPaymentRequest, getMyPaymentRequests } = require("../../controllers/saas/manual-payments-controller");
 const { getPlans, getMyStores, createStore } = require("../../controllers/saas/stores-controller");
 const {
   listStoreProducts,
@@ -12,12 +13,15 @@ const {
 const router = express.Router();
 
 router.get("/plans", getPlans);
+router.get("/payment-options", getPaymentOptions);
 router.get("/public/:slug", getPublicStore);
 router.get("/public/:slug/out/:productId", redirectStoreProduct);
 
 router.use(authMiddleware);
 router.get("/mine", getMyStores);
 router.post("/", createStore);
+router.post("/payment-requests", submitPaymentRequest);
+router.get("/payment-requests/mine", getMyPaymentRequests);
 router.get("/:storeId/products", listStoreProducts);
 router.post("/:storeId/products", createStoreProduct);
 router.delete("/:storeId/products/:productId", deleteStoreProduct);
