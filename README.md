@@ -210,6 +210,26 @@ The importer stores product title, description, brand, category, image, INR sell
 
 The importer does not run until both credentials are configured. It imports only the catalogue made available to your approved affiliate account; it cannot guarantee every product on the entire Flipkart marketplace is present. Check the affiliate programme's terms for permitted display, price freshness, image use and attribution. Product availability and prices can change; refresh the feed regularly and display a merchant verification note.
 
+
+### Additional merchant catalogue imports (EarnKaro)
+
+For merchants without an approved product-feed/API integration, use the protected **Admin → Product catalogue → Download CSV template / Import EarnKaro CSV** workflow. This supports product-specific EarnKaro Profit Links for Myntra, Flipkart, AJIO, Dot & Key, mCaffeine, The Man Company, Nykaa and Dr. Sheth's.
+
+1. Open the merchant's product page and copy its product URL.
+2. In EarnKaro, use **Make Links** to generate the product-specific Profit Link. Do not use a generic merchant homepage link for a product listing.
+3. Download the CSV template from Admin → Product catalogue.
+4. Add product details and paste the exact EarnKaro Profit Link into `affiliateUrl`.
+5. Upload the CSV. The server validates all rows and imports none if any row is invalid. Each upload is limited to 200 rows.
+6. Check product details and the destination link in Admin before promoting the product.
+
+Required columns: `title`, `category`, `brand`, `price`, `merchantName`, `affiliateUrl`. Optional columns: `description`, `image`. Merchant names must match the supported names in the import form. Affiliate destinations must be HTTPS. Use only product images you have permission to display. Prices and stock can change; review them before publishing and refresh them regularly.
+
+EarnKaro's published instructions describe generating Profit Links by pasting a retailer product URL into its Make Links workflow; no public product-catalogue API or automated link-generation API is documented in the public materials reviewed for this project. Therefore this import is a supported manual product-level workflow, not an automated EarnKaro API integration.
+
+Nykaa publishes a separate affiliate programme with a product advertising API/data feed in its programme terms and dashboard guidance. That is not the same as an EarnKaro integration and requires the user's own Nykaa affiliate programme access and approval. Do not enable it until credentials and permitted feed terms are confirmed. Myntra, AJIO, Dot & Key, mCaffeine, The Man Company and Dr. Sheth's are not scraped; integrate an official feed only after the relevant programme supplies documented API/feed access and credentials.
+
+Flipkart remains on its separate official affiliate feed integration. It requires an approved Flipkart Affiliate account and API credentials configured only in the Render backend environment.
+
 ### Enable real affiliate commissions
 
 1. Apply to an affiliate programme for the merchant(s) you intend to promote (for example, Amazon Associates India, if eligible).
