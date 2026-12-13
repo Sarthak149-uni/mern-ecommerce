@@ -1,5 +1,6 @@
 const Store = require("../../models/Store");
 const StoreProduct = require("../../models/StoreProduct");
+const Product = require("../../models/Product");
 const Subscription = require("../../models/Subscription");
 const { getPlan } = require("../../services/saas/plan-entitlements");
 
@@ -98,10 +99,23 @@ const getPublicStore = async (req, res) => {
     const store = await Store.findOne({ slug: req.params.slug, status: "active" })
       .select("name slug description logo theme affiliateMode");
     if (!store) return res.status(404).json({ success: false, message: "Store not found." });
-    const products = await StoreProduct.find({ storeId: store._id, status: "active" })
-      .select("-affiliateUrl -ownerUserId")
-      .sort({ createdAt: -1 })
-      .lean();
+    const ownerProducts = store.affiliateMode === "platform"
+      ? []
+      : await StoreProduct.find({ storeId: store._id, status: "active" })
+        .select("-affiliateUrl -ownerUserId")
+        .sort({ createdAt: -1 })
+        .lean();
+    const platformProducts = store.affiliateMode === "owner"
+      ? []
+      : await Product.find({ listingType: "affiliate", affiliateUrl: { $ne: "" }, sourceInStock: true })
+        .select("image title description category brand price salePrice merchantName affiliateNetwork sourceProvider sourceLastSyncedAt")
+        .sort({ sourceLastSyncedAt: -1, createdAt: -1 })
+        .limit(100)
+        .lean();
+    const products = [
+      ...ownerProducts.map((product) => ({ ...product, sourceType: "owner" })),
+      ...platformProducts.map((product) => ({ ...product, sourceType: "platform" })),
+    ];
     return res.status(200).json({ success: true, data: { store, products } });
   } catch (error) {
     console.error("Public store error:", error.message);
@@ -113,15 +127,26 @@ const redirectStoreProduct = async (req, res) => {
   try {
     const store = await Store.findOne({ slug: req.params.slug, status: "active" }).select("_id");
     if (!store) return res.status(404).json({ success: false, message: "Store not found." });
-    const product = await StoreProduct.findOneAndUpdate(
-      { _id: req.params.productId, storeId: store._id, status: "active" },
-      { $inc: { clicks: 1 } },
-      { new: true, projection: { affiliateUrl: 1 } }
-    );
-    if (!product || !isHttpsUrl(product.affiliateUrl)) {
-      return res.status(404).json({ success: false, message: "Product link not found." });
+    let affiliateUrl = "";
+    if (req.query.source === "platform" && store.affiliateMode !== "owner") {
+      const product = await Product.findOneAndUpdate(
+        { _id: req.params.productId, listingType: "affiliate", affiliateUrl: { $ne: "" }, sourceInStock: true },
+        { $inc: { affiliateClicks: 1 } },
+        { new: true, projection: { affiliateUrl: 1 } }
+      );
+      affiliateUrl = product?.affiliateUrl || "";
+    } else if (!req.query.source || req.query.source === "owner") {
+      const product = await StoreProduct.findOneAndUpdate(
+        { _id: req.params.productId, storeId: store._id, status: "active" },
+        { $inc: { clicks: 1 } },
+        { new: true, projection: { affiliateUrl: 1 } }
+      );
+      affiliateUrl = product?.affiliateUrl || "";
     }
-    return res.redirect(302, product.affiliateUrl);
+    if (!isHttpsUrl(affiliateUrl)) {
+      return res.status(404).json({ success: false, message: "Product link not found or no longer available." });
+    }
+    return res.redirect(302, affiliateUrl);
   } catch (error) {
     console.error("Store affiliate redirect error:", error.message);
     return res.status(500).json({ success: false, message: "Unable to open this merchant link." });
