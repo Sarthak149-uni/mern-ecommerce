@@ -1,7 +1,7 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
-const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api", withCredentials: true });
+const api = axios.create({ baseURL: import.meta.env.PROD ? "/api" : import.meta.env.VITE_API_URL || "http://localhost:5000/api", withCredentials: true });
 const initialState = { isLoading: false, productList: [] };
 
 export const addNewProduct = createAsyncThunk("/products/addnewproduct", async (formData) => (await api.post("/admin/products/add", formData)).data);
