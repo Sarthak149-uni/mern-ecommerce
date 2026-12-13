@@ -38,6 +38,23 @@ const categoryPath = (identifier) => {
   return first?.title?.split(">").filter(Boolean).pop()?.trim() || "Flipkart";
 };
 
+// Keep imported products compatible with the storefront's existing category filters.
+const storefrontCategory = (identifier, title = "") => {
+  const paths = identifier?.categoryPaths?.categoryPath || [];
+  const pathText = paths.flatMap((path) => Array.isArray(path) ? path : [path])
+    .map((entry) => entry?.title || "").join(" ").toLowerCase();
+  const searchable = `${pathText} ${title}`.toLowerCase();
+  if (/beauty|skin|makeup|cosmetic|personal care|grooming|fragrance/.test(searchable)) return "beauty";
+  if (/footwear|shoe|sandal|sneaker|slipper/.test(searchable)) return "footwear";
+  if (/mobile|laptop|computer|electronics|camera|television|audio|headphone|smartwatch/.test(searchable)) return "electronics";
+  if (/home|kitchen|furniture|appliance|decor|cookware/.test(searchable)) return "home-kitchen";
+  if (/sports|fitness|gym|outdoor|cycling/.test(searchable)) return "sports";
+  if (/kids|kid's|baby|infant|toys/.test(searchable)) return "kids";
+  if (/women|woman|girl|ladies/.test(searchable)) return "women";
+  if (/men|man|boy|gents/.test(searchable)) return "men";
+  return "accessories";
+};
+
 const normalizeFeedItem = (item, categoryName) => {
   const base = item?.productBaseInfo || {};
   const identifier = base.productIdentifier || {};
@@ -67,7 +84,7 @@ const normalizeFeedItem = (item, categoryName) => {
     sourceLastSyncedAt: new Date(),
     title: String(title).slice(0, 160),
     description,
-    category: categoryPath(identifier),
+    category: storefrontCategory(identifier, title),
     brand,
     price,
     salePrice: 0,
