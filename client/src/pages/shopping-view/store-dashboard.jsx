@@ -98,6 +98,7 @@ export default function StoreDashboard() {
                 <CardContent className="space-y-2 text-sm text-slate-600">
                   <p>{store.description || "Your affiliate storefront"}</p>
                   <p><strong>Store slug:</strong> {store.slug}</p>
+                  <p><strong>Public storefront:</strong> <a className="font-medium text-blue-700 underline" href={`/store/${store.slug}`} target="_blank" rel="noreferrer">Open your store</a></p>
                   <p><strong>Mode:</strong> {store.affiliateMode}</p>
                   <p><strong>Plan:</strong> {store.subscription?.planCode || "free"}</p>
                   <p><strong>Status:</strong> {store.status}</p>
