@@ -3,72 +3,50 @@ import { Button } from "../ui/button";
 import { brandOptionsMap, categoryOptionsMap } from "@/config";
 import { Badge } from "../ui/badge";
 
-function ShoppingProductTile({
-  product,
-  handleGetProductDetails,
-  handleAddtoCart,
-}) {
+const apiBase = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const formatPrice = (amount) => new Intl.NumberFormat("en-IN", {
+  style: "currency", currency: "INR", maximumFractionDigits: 0,
+}).format(Number(amount) || 0);
+
+function ShoppingProductTile({ product, handleGetProductDetails, handleAddtoCart }) {
+  const isAffiliate = product?.listingType === "affiliate";
+  const merchantUrl = `${apiBase}/shop/products/out/${product?._id}`;
+
   return (
-    <Card className="w-full max-w-sm mx-auto">
-      <div onClick={() => handleGetProductDetails(product?._id)}>
+    <Card className="w-full max-w-sm mx-auto overflow-hidden">
+      <div onClick={() => handleGetProductDetails(product?._id)} className="cursor-pointer">
         <div className="relative">
-          <img
-            src={product?.image}
-            alt={product?.title}
-            className="w-full h-[300px] object-cover rounded-t-lg"
-          />
-          {product?.totalStock === 0 ? (
-            <Badge className="absolute top-2 left-2 bg-red-500 hover:bg-red-600">
-              Out Of Stock
-            </Badge>
-          ) : product?.totalStock < 10 ? (
-            <Badge className="absolute top-2 left-2 bg-red-500 hover:bg-red-600">
-              {`Only ${product?.totalStock} items left`}
-            </Badge>
+          <img src={product?.image || "https://placehold.co/600x600?text=Product"} alt={product?.title} className="w-full h-[260px] object-cover" loading="lazy" />
+          {isAffiliate ? (
+            <Badge className="absolute top-2 left-2 bg-indigo-600">Partner pick</Badge>
+          ) : product?.totalStock === 0 ? (
+            <Badge className="absolute top-2 left-2 bg-red-500">Out of stock</Badge>
           ) : product?.salePrice > 0 ? (
-            <Badge className="absolute top-2 left-2 bg-red-500 hover:bg-red-600">
-              Sale
-            </Badge>
+            <Badge className="absolute top-2 left-2 bg-red-500">Sale</Badge>
           ) : null}
         </div>
         <CardContent className="p-4">
-          <h2 className="text-xl font-bold mb-2">{product?.title}</h2>
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-[16px] text-muted-foreground">
-              {categoryOptionsMap[product?.category]}
-            </span>
-            <span className="text-[16px] text-muted-foreground">
-              {brandOptionsMap[product?.brand]}
-            </span>
+          <h2 className="text-lg font-bold mb-2 line-clamp-2 min-h-14">{product?.title}</h2>
+          <div className="flex justify-between gap-2 items-center mb-2 text-sm text-muted-foreground">
+            <span>{categoryOptionsMap[product?.category] || product?.category}</span>
+            <span>{brandOptionsMap[product?.brand] || product?.brand}</span>
           </div>
-          <div className="flex justify-between items-center mb-2">
-            <span
-              className={`${
-                product?.salePrice > 0 ? "line-through" : ""
-              } text-lg font-semibold text-primary`}
-            >
-              ${product?.price}
-            </span>
-            {product?.salePrice > 0 ? (
-              <span className="text-lg font-semibold text-primary">
-                ${product?.salePrice}
-              </span>
-            ) : null}
+          <div className="flex items-center gap-2">
+            <span className={`${product?.salePrice > 0 ? "line-through text-muted-foreground" : ""} text-lg font-bold text-primary`}>{formatPrice(product?.price)}</span>
+            {product?.salePrice > 0 && <span className="text-lg font-bold text-primary">{formatPrice(product?.salePrice)}</span>}
           </div>
+          {isAffiliate && <p className="mt-2 text-xs text-muted-foreground">Sold by {product?.merchantName || "partner merchant"}</p>}
         </CardContent>
       </div>
       <CardFooter>
-        {product?.totalStock === 0 ? (
-          <Button className="w-full opacity-60 cursor-not-allowed">
-            Out Of Stock
+        {isAffiliate ? (
+          <Button asChild className="w-full">
+            <a href={merchantUrl} target="_blank" rel="sponsored nofollow noopener noreferrer">View at {product?.merchantName || "merchant"}</a>
           </Button>
+        ) : product?.totalStock === 0 ? (
+          <Button className="w-full" disabled>Out of Stock</Button>
         ) : (
-          <Button
-            onClick={() => handleAddtoCart(product?._id, product?.totalStock)}
-            className="w-full"
-          >
-            Add to cart
-          </Button>
+          <Button onClick={() => handleAddtoCart(product?._id, product?.totalStock)} className="w-full">Add to cart</Button>
         )}
       </CardFooter>
     </Card>
