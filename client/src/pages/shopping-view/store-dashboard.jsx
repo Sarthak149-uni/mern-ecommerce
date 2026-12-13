@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,24 +15,37 @@ const emptyProduct = {
 
 export default function StoreDashboard() {
   const [stores, setStores] = useState([]);
+  const [activeStoreId, setActiveStoreId] = useState("");
   const [products, setProducts] = useState([]);
   const [productForm, setProductForm] = useState(emptyProduct);
+  const [storeName, setStoreName] = useState("");
+  const [storeDescription, setStoreDescription] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [creatingStore, setCreatingStore] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  const activeStore = useMemo(() => stores.find((store) => store._id === activeStoreId) || null, [stores, activeStoreId]);
+  const storeLimit = stores[0]?.accountStoreLimit || 1;
+  const canCreateStore = stores.length < storeLimit;
+
   const loadProducts = async (storeId) => {
-    const response = await api.get(`/saas/stores/${storeId}/products`);
+    if (!storeId) { setProducts([]); return; }
+    const response = await api.get("/saas/stores/" + storeId + "/products");
     setProducts(response.data.data || []);
   };
 
-  const loadStores = async () => {
+  const loadStores = async (preferredStoreId = "") => {
     try {
       const response = await api.get("/saas/stores/mine");
       const ownedStores = response.data.data || [];
       setStores(ownedStores);
-      if (ownedStores[0]?._id) await loadProducts(ownedStores[0]._id);
+      const nextStoreId = ownedStores.some((store) => store._id === preferredStoreId)
+        ? preferredStoreId
+        : ownedStores.some((store) => store._id === activeStoreId) ? activeStoreId : ownedStores[0]?._id || "";
+      setActiveStoreId(nextStoreId);
+      await loadProducts(nextStoreId);
     } catch (requestError) {
       setError(requestError.response?.data?.message || "Unable to load your store workspace.");
     } finally {
@@ -42,32 +55,46 @@ export default function StoreDashboard() {
 
   useEffect(() => { loadStores(); }, []);
 
+  const handleSelectStore = async (storeId) => {
+    setActiveStoreId(storeId);
+    setError("");
+    try { await loadProducts(storeId); }
+    catch (requestError) { setError(requestError.response?.data?.message || "Unable to load products for this store."); }
+  };
+
+  const handleCreateStore = async (event) => {
+    event.preventDefault();
+    setCreatingStore(true); setError(""); setMessage("");
+    try {
+      const result = await api.post("/saas/stores", { name: storeName, description: storeDescription });
+      setStoreName(""); setStoreDescription("");
+      await loadStores(result.data.data.store._id);
+      setMessage("Your new storefront has been created.");
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Unable to create another store.");
+    } finally { setCreatingStore(false); }
+  };
+
   const handleAddProduct = async (event) => {
     event.preventDefault();
-    if (!stores[0]?._id) return;
-    setSaving(true);
-    setError("");
-    setMessage("");
+    if (!activeStoreId) return;
+    setSaving(true); setError(""); setMessage("");
     try {
-      await api.post(`/saas/stores/${stores[0]._id}/products`, {
-        ...productForm,
-        price: Number(productForm.price),
-      });
-      await loadProducts(stores[0]._id);
+      await api.post("/saas/stores/" + activeStoreId + "/products", { ...productForm, price: Number(productForm.price) });
+      await loadProducts(activeStoreId);
+      await loadStores(activeStoreId);
       setProductForm(emptyProduct);
-      setMessage("Product added to your storefront.");
+      setMessage("Product added to " + (activeStore?.name || "your storefront") + ".");
     } catch (requestError) {
       setError(requestError.response?.data?.message || "Unable to add this product.");
-    } finally {
-      setSaving(false);
-    }
+    } finally { setSaving(false); }
   };
 
   const handleDeleteProduct = async (productId) => {
-    if (!stores[0]?._id || !window.confirm("Remove this product from your storefront?")) return;
+    if (!activeStoreId || !window.confirm("Remove this product from the selected storefront?")) return;
     setError("");
     try {
-      await api.delete(`/saas/stores/${stores[0]._id}/products/${productId}`);
+      await api.delete("/saas/stores/" + activeStoreId + "/products/" + productId);
       setProducts((current) => current.filter((product) => product._id !== productId));
       setMessage("Product removed from your storefront.");
     } catch (requestError) {
@@ -75,9 +102,7 @@ export default function StoreDashboard() {
     }
   };
 
-  const updateProductField = (field, value) => {
-    setProductForm((current) => ({ ...current, [field]: value }));
-  };
+  const updateProductField = (field, value) => setProductForm((current) => ({ ...current, [field]: value }));
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-10">
@@ -85,78 +110,62 @@ export default function StoreDashboard() {
         <header>
           <p className="text-sm font-semibold uppercase tracking-widest text-blue-700">Affiliate SaaS</p>
           <h1 className="mt-2 text-3xl font-bold text-slate-950">Your store workspace</h1>
-          <p className="mt-2 max-w-2xl text-slate-600">Manage products and authorised affiliate links for your own storefront.</p>
+          <p className="mt-2 max-w-2xl text-slate-600">Manage multiple storefronts, products and authorised affiliate links from one workspace.</p>
         </header>
 
         {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
         {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
-        {loading ? <p className="text-slate-600">Loading your workspace...</p> : stores.length > 0 ? (
+        {loading ? <p className="text-slate-600">Loading your workspace...</p> : (
           <>
-            {stores.map((store) => (
-              <Card key={store._id}>
-                <CardHeader><CardTitle>{store.name}</CardTitle></CardHeader>
-                <CardContent className="space-y-2 text-sm text-slate-600">
-                  <p>{store.description || "Your affiliate storefront"}</p>
-                  <p><strong>Store slug:</strong> {store.slug}</p>
-                  <p><strong>Public storefront:</strong> <a className="font-medium text-blue-700 underline" href={`/store/${store.slug}`} target="_blank" rel="noreferrer">Open your store</a></p>
-                  <p><strong>Mode:</strong> {store.affiliateMode}</p>
-                  <p><strong>Plan:</strong> {store.subscription?.planCode || "free"}</p>
-                  <p><strong>Product capacity:</strong> {store.usage?.products ?? products.length} / {store.usage?.productLimit ?? 20}</p>
-                  <p><strong>Remaining slots:</strong> {store.usage?.remainingProducts ?? Math.max(0, 20 - products.length)}</p>
-                  <ul className="list-disc pl-5">{(store.plan?.features || []).map((feature) => <li key={feature}>{feature}</li>)}</ul>
-                  <p><strong>Status:</strong> {store.status}</p>
-                  <p className="rounded-md bg-amber-50 p-3 text-amber-900">Use your own authorised affiliate URLs. EarnKaro link generation and automatic catalogue sync are not connected yet.</p>
-                </CardContent>
-              </Card>
-            ))}
-
-            <SaasBilling stores={stores} />
-
             <Card>
-              <CardHeader><CardTitle>Add an affiliate product</CardTitle></CardHeader>
-              <CardContent>
-                <form onSubmit={handleAddProduct} className="grid gap-4 md:grid-cols-2">
-                  <div className="space-y-2"><label className="text-sm font-medium" htmlFor="product-title">Product title *</label><Input id="product-title" value={productForm.title} onChange={(e) => updateProductField("title", e.target.value)} maxLength={160} required /></div>
-                  <div className="space-y-2"><label className="text-sm font-medium" htmlFor="product-category">Category *</label>
-                    <select id="product-category" className="h-10 w-full rounded-md border bg-white px-3 text-sm" value={productForm.category} onChange={(e) => updateProductField("category", e.target.value)}>
-                      {["men","women","kids","accessories","footwear","electronics","home-kitchen","beauty","sports"].map((category) => <option key={category} value={category}>{category.replace("-", " ")}</option>)}
-                    </select>
-                  </div>
-                  <div className="space-y-2"><label className="text-sm font-medium" htmlFor="product-brand">Brand</label><Input id="product-brand" value={productForm.brand} onChange={(e) => updateProductField("brand", e.target.value)} maxLength={80} /></div>
-                  <div className="space-y-2"><label className="text-sm font-medium" htmlFor="product-price">Displayed price (INR) *</label><Input id="product-price" type="number" min="0" step="0.01" value={productForm.price} onChange={(e) => updateProductField("price", e.target.value)} required /></div>
-                  <div className="space-y-2"><label className="text-sm font-medium" htmlFor="product-merchant">Merchant *</label><Input id="product-merchant" value={productForm.merchantName} onChange={(e) => updateProductField("merchantName", e.target.value)} maxLength={80} required /></div>
-                  <div className="space-y-2"><label className="text-sm font-medium" htmlFor="product-network">Affiliate network</label><Input id="product-network" value={productForm.affiliateNetwork} onChange={(e) => updateProductField("affiliateNetwork", e.target.value)} maxLength={80} /></div>
-                  <div className="space-y-2 md:col-span-2"><label className="text-sm font-medium" htmlFor="product-url">Approved affiliate URL (HTTPS) *</label><Input id="product-url" type="url" placeholder="Paste your generated EarnKaro / merchant affiliate link" value={productForm.affiliateUrl} onChange={(e) => updateProductField("affiliateUrl", e.target.value)} required /></div>
-                  <div className="space-y-2 md:col-span-2"><label className="text-sm font-medium" htmlFor="product-image">Product image URL (HTTPS, optional)</label><Input id="product-image" type="url" value={productForm.image} onChange={(e) => updateProductField("image", e.target.value)} /></div>
-                  <div className="space-y-2 md:col-span-2"><label className="text-sm font-medium" htmlFor="product-description">Description</label><Textarea id="product-description" rows={3} value={productForm.description} onChange={(e) => updateProductField("description", e.target.value)} maxLength={3000} /></div>
-                  <div className="md:col-span-2"><Button type="submit" disabled={saving || products.length >= (stores[0]?.usage?.productLimit ?? 20)}>{saving ? "Adding product..." : products.length >= (stores[0]?.usage?.productLimit ?? 20) ? "Product limit reached" : "Add product to my store"}</Button></div>
-                </form>
+              <CardHeader><CardTitle>Store portfolio</CardTitle></CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div><p className="font-semibold">{stores.length} of {storeLimit} storefronts used</p><p className="text-sm text-slate-500">Your account's store capacity is based on its highest active subscription.</p></div>
+                  {stores.length > 0 && <div className="min-w-56"><label htmlFor="active-store" className="mb-1 block text-sm font-medium">Manage storefront</label><select id="active-store" className="h-10 w-full rounded-md border bg-white px-3 text-sm" value={activeStoreId} onChange={(event) => handleSelectStore(event.target.value)}>{stores.map((store) => <option key={store._id} value={store._id}>{store.name}</option>)}</select></div>}
+                </div>
+                {activeStore && <div className="rounded-lg border bg-white p-3 text-sm text-slate-600">
+                  <p><strong>{activeStore.name}</strong> · {activeStore.slug}</p>
+                  <p>Plan: {(activeStore.subscription?.planCode || "free").toUpperCase()} · {activeStore.subscription?.status || "active"}</p>
+                  <p>Products: {activeStore.usage?.products || 0} / {activeStore.usage?.productLimit || 20}</p>
+                  <p><a className="font-medium text-blue-700 underline" href={"/store/" + activeStore.slug} target="_blank" rel="noreferrer">Open public storefront</a></p>
+                </div>}
+                {canCreateStore ? <form onSubmit={handleCreateStore} className="grid gap-3 border-t pt-4 md:grid-cols-2">
+                  <div className="space-y-1"><label className="text-sm font-medium" htmlFor="new-store-name">New store name</label><Input id="new-store-name" value={storeName} onChange={(event) => setStoreName(event.target.value)} minLength={3} maxLength={80} required placeholder="e.g. Urban Fashion Hub" /></div>
+                  <div className="space-y-1"><label className="text-sm font-medium" htmlFor="new-store-description">Description (optional)</label><Input id="new-store-description" value={storeDescription} onChange={(event) => setStoreDescription(event.target.value)} maxLength={500} placeholder="Describe this storefront" /></div>
+                  <div className="md:col-span-2"><Button type="submit" disabled={creatingStore}>{creatingStore ? "Creating store..." : "Create another storefront"}</Button></div>
+                </form> : <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">You have reached your {storeLimit}-store account limit. Upgrade an existing store to an eligible plan to unlock more storefronts.</p>}
+                {stores.length === 0 && <p className="text-sm text-slate-500">Create your first storefront to get started.</p>}
               </CardContent>
             </Card>
 
-            <section className="space-y-4">
-              <div className="flex items-center justify-between"><h2 className="text-xl font-bold">Your products</h2><span className="text-sm text-slate-500">{products.length} products</span></div>
-              {products.length === 0 ? <Card><CardContent className="py-8 text-sm text-slate-500">No products yet. Add your first authorised affiliate product above.</CardContent></Card> : (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {products.map((product) => (
-                    <Card key={product._id} className="overflow-hidden">
-                      {product.image && <img src={product.image} alt={product.title} className="h-44 w-full object-cover" loading="lazy" />}
-                      <CardContent className="space-y-2 p-4">
-                        <h3 className="font-semibold">{product.title}</h3>
-                        <p className="text-sm text-slate-500">{product.category} · {product.brand || "Unbranded"}</p>
-                        <p className="font-bold">₹{Number(product.price).toLocaleString("en-IN")}</p>
-                        <p className="text-xs text-slate-500">Merchant: {product.merchantName} · Clicks: {product.clicks}</p>
-                        <Button type="button" variant="destructive" size="sm" onClick={() => handleDeleteProduct(product._id)}>Remove product</Button>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </section>
+            {stores.length > 0 && <>
+              <SaasBilling stores={stores} />
+              <Card>
+                <CardHeader><CardTitle>Add an affiliate product to {activeStore?.name}</CardTitle></CardHeader>
+                <CardContent>
+                  <form onSubmit={handleAddProduct} className="grid gap-4 md:grid-cols-2">
+                    <div className="space-y-2"><label className="text-sm font-medium" htmlFor="product-title">Product title *</label><Input id="product-title" value={productForm.title} onChange={(e) => updateProductField("title", e.target.value)} maxLength={160} required /></div>
+                    <div className="space-y-2"><label className="text-sm font-medium" htmlFor="product-category">Category *</label><select id="product-category" className="h-10 w-full rounded-md border bg-white px-3 text-sm" value={productForm.category} onChange={(e) => updateProductField("category", e.target.value)}>{["men","women","kids","accessories","footwear","electronics","home-kitchen","beauty","sports"].map((category) => <option key={category} value={category}>{category.replace("-", " ")}</option>)}</select></div>
+                    <div className="space-y-2"><label className="text-sm font-medium" htmlFor="product-brand">Brand</label><Input id="product-brand" value={productForm.brand} onChange={(e) => updateProductField("brand", e.target.value)} maxLength={80} /></div>
+                    <div className="space-y-2"><label className="text-sm font-medium" htmlFor="product-price">Displayed price (INR) *</label><Input id="product-price" type="number" min="0" step="0.01" value={productForm.price} onChange={(e) => updateProductField("price", e.target.value)} required /></div>
+                    <div className="space-y-2"><label className="text-sm font-medium" htmlFor="product-merchant">Merchant *</label><Input id="product-merchant" value={productForm.merchantName} onChange={(e) => updateProductField("merchantName", e.target.value)} maxLength={80} required /></div>
+                    <div className="space-y-2"><label className="text-sm font-medium" htmlFor="product-network">Affiliate network</label><Input id="product-network" value={productForm.affiliateNetwork} onChange={(e) => updateProductField("affiliateNetwork", e.target.value)} maxLength={80} /></div>
+                    <div className="space-y-2 md:col-span-2"><label className="text-sm font-medium" htmlFor="product-url">Approved affiliate URL (HTTPS) *</label><Input id="product-url" type="url" placeholder="Paste your generated EarnKaro / merchant affiliate link" value={productForm.affiliateUrl} onChange={(e) => updateProductField("affiliateUrl", e.target.value)} required /></div>
+                    <div className="space-y-2 md:col-span-2"><label className="text-sm font-medium" htmlFor="product-image">Product image URL (HTTPS, optional)</label><Input id="product-image" type="url" value={productForm.image} onChange={(e) => updateProductField("image", e.target.value)} /></div>
+                    <div className="space-y-2 md:col-span-2"><label className="text-sm font-medium" htmlFor="product-description">Description</label><Textarea id="product-description" rows={3} value={productForm.description} onChange={(e) => updateProductField("description", e.target.value)} maxLength={3000} /></div>
+                    <div className="md:col-span-2"><Button type="submit" disabled={saving || products.length >= (activeStore?.usage?.productLimit ?? 20)}>{saving ? "Adding product..." : products.length >= (activeStore?.usage?.productLimit ?? 20) ? "Product limit reached" : "Add product to selected store"}</Button></div>
+                  </form>
+                </CardContent>
+              </Card>
+
+              <section className="space-y-4">
+                <div className="flex items-center justify-between"><h2 className="text-xl font-bold">{activeStore?.name} products</h2><span className="text-sm text-slate-500">{products.length} products</span></div>
+                {products.length === 0 ? <Card><CardContent className="py-8 text-sm text-slate-500">No products in this storefront yet.</CardContent></Card> : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{products.map((product) => <Card key={product._id} className="overflow-hidden">{product.image && <img src={product.image} alt={product.title} className="h-44 w-full object-cover" loading="lazy" />}<CardContent className="space-y-2 p-4"><h3 className="font-semibold">{product.title}</h3><p className="text-sm text-slate-500">{product.category} · {product.brand || "Unbranded"}</p><p className="font-bold">₹{Number(product.price).toLocaleString("en-IN")}</p><p className="text-xs text-slate-500">Merchant: {product.merchantName} · Clicks: {product.clicks}</p><Button type="button" variant="destructive" size="sm" onClick={() => handleDeleteProduct(product._id)}>Remove product</Button></CardContent></Card>)}</div>}
+              </section>
+            </>}
           </>
-        ) : (
-          <Card><CardHeader><CardTitle>Create your first affiliate store</CardTitle></CardHeader><CardContent><p className="text-sm text-slate-600">No store is linked to this account yet. Return to the storefront homepage and create one.</p></CardContent></Card>
         )}
       </div>
     </main>

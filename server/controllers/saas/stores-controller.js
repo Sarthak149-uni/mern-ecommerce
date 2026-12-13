@@ -28,12 +28,16 @@ const getMyStores = async (req, res) => {
       }
     }
     const subscriptionByStore = new Map(subscriptions.map((item) => [String(item.storeId), item.toObject()]));
+    const accountStoreLimit = subscriptions.reduce((limit, subscription) => {
+      if (subscription.status !== "active" || isPeriodOver(subscription, now)) return limit;
+      return Math.max(limit, getPlan(subscription.planCode).storeLimit);
+    }, 1);
     const data = await Promise.all(stores.map(async (store) => {
       const subscription = subscriptionByStore.get(String(store._id)) || null;
       const plan = getPlan(subscription?.planCode);
       const productCount = await StoreProduct.countDocuments({ storeId: store._id });
       return {
-        ...store, subscription,
+        ...store, subscription, accountStoreLimit, accountStoreCount: stores.length,
         usage: { products: productCount, productLimit: plan.productLimit, remainingProducts: Math.max(0, plan.productLimit - productCount) },
         plan: { code: plan.code, name: plan.name, productLimit: plan.productLimit, storeLimit: plan.storeLimit, features: plan.features },
       };
@@ -92,9 +96,31 @@ const createStore = async (req, res) => {
   }
 
   try {
-    const existingStore = await Store.findOne({ ownerUserId: req.user.id }).select("_id");
-    if (existingStore) {
-      return res.status(409).json({ success: false, message: "Your account already has a store. Multiple stores will be available on eligible plans." });
+    const [existingStores, subscriptions] = await Promise.all([
+      Store.find({ ownerUserId: req.user.id }).select("_id").lean(),
+      Subscription.find({ ownerUserId: req.user.id }),
+    ]);
+    const now = new Date();
+    for (const subscription of subscriptions) {
+      if (subscription.status === "active" && isPeriodOver(subscription, now)) {
+        subscription.status = "expired";
+        subscription.planCode = "free";
+        subscription.expiredAt = now;
+        subscription.cancelAtPeriodEnd = false;
+        await subscription.save();
+      }
+    }
+    const accountStoreLimit = subscriptions.reduce((limit, subscription) => {
+      if (subscription.status !== "active" || isPeriodOver(subscription, now)) return limit;
+      return Math.max(limit, getPlan(subscription.planCode).storeLimit);
+    }, 1);
+    if (existingStores.length >= accountStoreLimit) {
+      return res.status(403).json({
+        success: false,
+        code: "PLAN_STORE_LIMIT",
+        message: "Your current subscription allows " + accountStoreLimit + " store(s). Upgrade an existing store plan to create more.",
+        data: { storeCount: existingStores.length, storeLimit: accountStoreLimit },
+      });
     }
 
     const baseSlug = slugify(name);
