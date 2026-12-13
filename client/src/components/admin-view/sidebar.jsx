@@ -1,56 +1,48 @@
-import {
-  BadgeCheck,
-  ChartNoAxesCombined,
-  CreditCard,
-  LayoutDashboard,
-  ShoppingBasket,
-} from "lucide-react";
+import { BadgeCheck, ChartNoAxesCombined, CreditCard, LayoutDashboard, ShoppingBasket } from "lucide-react";
 import { Fragment } from "react";
-import { useNavigate } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "../ui/sheet";
 
 const adminSidebarMenuItems = [
-  { id: "dashboard", label: "Dashboard", path: "/admin/dashboard", icon: <LayoutDashboard /> },
-  { id: "products", label: "Products", path: "/admin/products", icon: <ShoppingBasket /> },
-  { id: "orders", label: "Orders", path: "/admin/orders", icon: <BadgeCheck /> },
-  { id: "saas-payments", label: "SaaS Payments", path: "/admin/saas-payments", icon: <CreditCard /> },
+  { id: "dashboard", label: "Overview", path: "/admin/dashboard", icon: LayoutDashboard },
+  { id: "products", label: "Products", path: "/admin/products", icon: ShoppingBasket },
+  { id: "orders", label: "Orders", path: "/admin/orders", icon: BadgeCheck },
+  { id: "saas-payments", label: "SaaS Payments", path: "/admin/saas-payments", icon: CreditCard },
 ];
 
 function MenuItems({ setOpen }) {
-  const navigate = useNavigate();
-  return (
-    <nav className="mt-8 flex-col flex gap-2">
-      {adminSidebarMenuItems.map((menuItem) => (
-        <div key={menuItem.id} onClick={() => { navigate(menuItem.path); if (setOpen) setOpen(false); }}
-          className="flex cursor-pointer text-xl items-center gap-2 rounded-md px-3 py-2 text-muted-foreground hover:bg-muted hover:text-foreground">
-          {menuItem.icon}<span>{menuItem.label}</span>
-        </div>
-      ))}
-    </nav>
-  );
+  return <nav className="mt-8 flex flex-col gap-2">
+    <p className="admin-sidebar-label">WORKSPACE</p>
+    {adminSidebarMenuItems.map((item) => {
+      const Icon = item.icon;
+      return <NavLink key={item.id} to={item.path} onClick={() => setOpen?.(false)} className={({ isActive }) => `admin-nav-item ${isActive ? "active" : ""}`}>
+        <Icon size={18}/><span>{item.label}</span>{item.id === "dashboard" && <span className="admin-nav-pulse"/>}
+      </NavLink>;
+    })}
+  </nav>;
 }
 
 function AdminSideBar({ open, setOpen }) {
   const navigate = useNavigate();
-  return (
-    <Fragment>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left" className="w-64">
-          <div className="flex flex-col h-full">
-            <SheetHeader className="border-b">
-              <SheetTitle className="flex gap-2 mt-5 mb-5"><ChartNoAxesCombined size={30} /><h1 className="text-2xl font-extrabold">Admin Panel</h1></SheetTitle>
-            </SheetHeader>
-            <MenuItems setOpen={setOpen} />
-          </div>
-        </SheetContent>
-      </Sheet>
-      <aside className="hidden w-64 flex-col border-r bg-background p-6 lg:flex">
-        <div onClick={() => navigate("/admin/dashboard")} className="flex cursor-pointer items-center gap-2">
-          <ChartNoAxesCombined size={30} /><h1 className="text-2xl font-extrabold">Admin Panel</h1>
+  return <Fragment>
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetContent side="left" className="w-72 border-white/10 bg-[#0b1020] text-white">
+        <div className="flex h-full flex-col">
+          <SheetHeader className="border-b border-white/10 pb-5">
+            <SheetTitle className="flex items-center gap-3 text-white"><span className="admin-brand-mark"><ChartNoAxesCombined size={22}/></span><span className="text-left"><b className="block text-lg">NEXUS</b><small className="text-[10px] font-medium tracking-[.25em] text-white/40">MARKETPLACE OS</small></span></SheetTitle>
+          </SheetHeader>
+          <MenuItems setOpen={setOpen}/>
+          <div className="mt-auto rounded-2xl border border-white/10 bg-white/[.04] p-4"><p className="text-xs font-semibold text-white/75">ADMIN CONSOLE</p><p className="mt-1 text-xs leading-5 text-white/40">Manage your marketplace operations in one place.</p></div>
         </div>
-        <MenuItems />
-      </aside>
-    </Fragment>
-  );
+      </SheetContent>
+    </Sheet>
+    <aside className="admin-sidebar hidden w-[250px] shrink-0 flex-col p-5 lg:flex">
+      <button type="button" onClick={() => navigate("/admin/dashboard")} className="flex items-center gap-3 text-left">
+        <span className="admin-brand-mark"><ChartNoAxesCombined size={22}/></span><span><b className="block text-lg tracking-wide text-white">NEXUS</b><small className="text-[9px] font-semibold tracking-[.25em] text-white/35">MARKETPLACE OS</small></span>
+      </button>
+      <MenuItems/>
+      <div className="mt-auto rounded-2xl border border-white/10 bg-white/[.04] p-4"><div className="mb-2 flex items-center gap-2 text-xs font-semibold text-white/70"><span className="admin-live-dot"/> ALL SYSTEMS READY</div><p className="text-xs leading-5 text-white/40">Your command centre is connected to the marketplace.</p></div>
+    </aside>
+  </Fragment>;
 }
 export default AdminSideBar;

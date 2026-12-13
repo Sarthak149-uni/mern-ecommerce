@@ -1,7 +1,11 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+// In production, call the same-origin Vercel /api rewrite so the auth cookie
+// is first-party. Local development can still use VITE_API_URL.
+const API_BASE_URL = import.meta.env.PROD
+  ? "/api"
+  : import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 const api = axios.create({ baseURL: API_BASE_URL, withCredentials: true });
 
 const initialState = { isAuthenticated: false, isLoading: true, user: null };
@@ -29,7 +33,10 @@ const authSlice = createSlice({
   name: "auth",
   initialState,
   reducers: {
-    setUser: (state, action) => { state.user = action.payload; state.isAuthenticated = Boolean(action.payload); },
+    setUser: (state, action) => {
+      state.user = action.payload;
+      state.isAuthenticated = Boolean(action.payload);
+    },
   },
   extraReducers: (builder) => {
     builder
