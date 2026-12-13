@@ -13,6 +13,10 @@ import {
   UmbrellaIcon,
   WashingMachine,
   WatchIcon,
+  Laptop,
+  Home,
+  Sparkles,
+  Dumbbell,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { useEffect, useState } from "react";
@@ -34,6 +38,10 @@ const categoriesWithIcon = [
   { id: "kids", label: "Kids", icon: BabyIcon },
   { id: "accessories", label: "Accessories", icon: WatchIcon },
   { id: "footwear", label: "Footwear", icon: UmbrellaIcon },
+  { id: "electronics", label: "Electronics", icon: Laptop },
+  { id: "home-kitchen", label: "Home & Kitchen", icon: Home },
+  { id: "beauty", label: "Beauty", icon: Sparkles },
+  { id: "sports", label: "Sports & Fitness", icon: Dumbbell },
 ];
 
 const brandsWithIcon = [
@@ -150,6 +158,9 @@ function ShoppingHome() {
           </div>
         </section>
       )}
+      <div className="border-b bg-amber-50 px-4 py-3 text-center text-xs text-amber-950">
+        Some product links may be affiliate links. We may earn a commission from qualifying purchases at no extra cost to you. Prices and availability are set by the merchant.
+      </div>
       <section className="py-12 bg-gray-50">
         <div className="container mx-auto px-4">
           <h2 className="text-3xl font-bold text-center mb-8">
@@ -158,6 +169,7 @@ function ShoppingHome() {
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
             {categoriesWithIcon.map((categoryItem) => (
               <Card
+                key={categoryItem.id}
                 onClick={() =>
                   handleNavigateToListingPage(categoryItem, "category")
                 }
@@ -179,6 +191,7 @@ function ShoppingHome() {
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
             {brandsWithIcon.map((brandItem) => (
               <Card
+                key={brandItem.id}
                 onClick={() => handleNavigateToListingPage(brandItem, "brand")}
                 className="cursor-pointer hover:shadow-lg transition-shadow"
               >
@@ -195,12 +208,13 @@ function ShoppingHome() {
       <section className="py-12">
         <div className="container mx-auto px-4">
           <h2 className="text-3xl font-bold text-center mb-8">
-            Feature Products
+            Discover Products
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {productList && productList.length > 0
               ? productList.map((productItem) => (
                   <ShoppingProductTile
+                    key={productItem._id}
                     handleGetProductDetails={handleGetProductDetails}
                     product={productItem}
                     handleAddtoCart={handleAddtoCart}

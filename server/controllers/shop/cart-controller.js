@@ -15,6 +15,7 @@ const addToCart = async (req, res) => {
     }
     const product = await Product.findById(productId);
     if (!product) return res.status(404).json({ success: false, message: "Product not found." });
+    if (product.listingType === "affiliate") return res.status(400).json({ success: false, message: "Affiliate products are purchased on the merchant website and cannot be added to this cart." });
 
     let cart = await Cart.findOne({ userId });
     if (!cart) cart = new Cart({ userId, items: [] });
@@ -77,6 +78,7 @@ const updateCartItemQty = async (req, res) => {
     }
     const product = await Product.findById(productId);
     if (!product) return res.status(404).json({ success: false, message: "Product not found." });
+    if (product.listingType === "affiliate") return res.status(400).json({ success: false, message: "Affiliate products are purchased on the merchant website and cannot be added to this cart." });
     if (amount > product.totalStock) return res.status(409).json({ success: false, message: "Requested quantity exceeds available stock." });
 
     const cart = await Cart.findOne({ userId });
