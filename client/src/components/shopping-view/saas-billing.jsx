@@ -18,6 +18,8 @@ export default function SaasBilling({ stores }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [subscriptionMessage, setSubscriptionMessage] = useState("");
+  const [subscriptionError, setSubscriptionError] = useState("");
 
   const load = async () => {
     const [settings, payments] = await Promise.all([api.get("/saas/stores/payment-options"), api.get("/saas/stores/payment-requests/mine")]);
@@ -26,6 +28,19 @@ export default function SaasBilling({ stores }) {
   };
   useEffect(() => { load().catch((e) => setError(e.response?.data?.message || "Unable to load payment options.")); }, []);
   useEffect(() => { if (!storeId && stores[0]?._id) setStoreId(stores[0]._id); }, [stores, storeId]);
+
+  const cancelSubscription = async () => {
+    const store = stores.find((item) => item._id === storeId);
+    if (!store?.subscription || store.subscription.planCode === "free") return;
+    if (!window.confirm("Schedule cancellation at the end of this paid period? Your plan stays active until its expiry date.")) return;
+    setBusy(true); setSubscriptionError(""); setSubscriptionMessage("");
+    try {
+      const result = await api.post("/saas/stores/" + storeId + "/subscription/cancel");
+      setSubscriptionMessage(result.data.message);
+      await load();
+    } catch (e) { setSubscriptionError(e.response?.data?.message || "Unable to schedule cancellation."); }
+    finally { setBusy(false); }
+  };
 
   const submit = async (event) => {
     event.preventDefault();
@@ -43,7 +58,18 @@ export default function SaasBilling({ stores }) {
   };
 
   return <div className="space-y-4">
-    <Card><CardHeader><CardTitle>Upgrade your store plan</CardTitle></CardHeader><CardContent className="space-y-4">
+    <Card><CardHeader><CardTitle>Subscription status & renewal</CardTitle></CardHeader><CardContent className="space-y-3">
+      {stores.map((store) => <div key={store._id} className="rounded-lg border p-3 text-sm">
+        <p className="font-semibold">{store.name} · {(store.subscription?.planCode || "free").toUpperCase()}</p>
+        <p>Status: <strong className="capitalize">{store.subscription?.status || "active"}</strong></p>
+        {store.subscription?.currentPeriodEnd && <p>Current period ends: {new Date(store.subscription.currentPeriodEnd).toLocaleString("en-IN")}</p>}
+        {store.subscription?.cancelAtPeriodEnd && <p className="text-amber-700">Cancellation is scheduled for the end of this period. You can renew by submitting a new payment request.</p>}
+        {store.subscription?.status === "active" && store.subscription?.planCode !== "free" && !store.subscription?.cancelAtPeriodEnd && <Button type="button" size="sm" variant="outline" disabled={busy || store._id !== storeId} onClick={cancelSubscription}>Cancel at period end</Button>}
+      </div>)}
+      {subscriptionMessage && <p role="status" className="text-sm text-green-700">{subscriptionMessage}</p>}
+      {subscriptionError && <p role="alert" className="text-sm text-red-700">{subscriptionError}</p>}
+    </CardContent></Card>
+    <Card><CardHeader><CardTitle>Renew or upgrade your store plan</CardTitle></CardHeader><CardContent className="space-y-4">
       {!options?.qrImageUrl ? <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">The administrator has not configured the payment QR yet.</p> : <>
         <div className="grid gap-5 md:grid-cols-[220px_1fr]">
           <div className="space-y-2"><img src={options.qrImageUrl} alt="Scan to pay using UPI" className="w-full rounded-lg border bg-white p-2" /><p className="text-center text-xs text-muted-foreground">Scan using your UPI app</p></div>
@@ -53,7 +79,7 @@ export default function SaasBilling({ stores }) {
             <p className="text-sm font-semibold">Amount: ₹{Number(options.prices?.[planCode] || 0).toLocaleString("en-IN")}</p>
             <div className="space-y-1"><label className="text-sm font-medium">UPI transaction reference</label><Input value={transactionReference} onChange={(e) => setTransactionReference(e.target.value)} minLength={6} maxLength={120} required /></div>
             <div className="space-y-1"><label className="text-sm font-medium">Payment screenshot</label><Input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setProofFile(e.target.files?.[0] || null)} required /></div>
-            <p className="text-xs text-muted-foreground">Your plan remains unchanged until an administrator checks the payment and approves this request. Subscription periods are 30 days.</p>
+            <p className="text-xs text-muted-foreground">Renewals are added after your existing paid period, so unused days are preserved. Your plan changes only after an administrator verifies and approves this payment. Each approved payment adds 30 days.</p>
             <Button disabled={busy || !storeId || Number(options.prices?.[planCode] || 0) <= 0}>{busy ? "Submitting..." : "I have paid — submit for verification"}</Button>
           </form>
         </div>
