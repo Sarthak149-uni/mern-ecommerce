@@ -24,7 +24,7 @@ export default function PublicAffiliateStore() {
 
   const { store, products } = storeData;
   return (
-    <main className="min-h-screen bg-slate-50">
+    <main className="shop-public-store min-h-screen bg-slate-50">
       <header className="border-b px-5 py-10 text-white" style={{ backgroundColor: store.theme?.primaryColor || "#111827" }}>
         <div className="mx-auto max-w-6xl">
           <div className="flex flex-wrap items-center gap-4">{store.logo && <img src={store.logo} alt={store.name + " logo"} className="h-20 w-20 rounded-xl bg-white object-contain p-2" />}<div><p className="text-xs font-semibold uppercase tracking-widest" style={{ color: store.theme?.accentColor || "#93c5fd" }}>Independent affiliate store</p><h1 className="mt-2 text-4xl font-bold">{store.name}</h1>{store.description && <p className="mt-3 max-w-2xl text-sm text-white/80">{store.description}</p>}</div></div>
