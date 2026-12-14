@@ -7,6 +7,7 @@ import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import ShoppingOrders from "@/components/shopping-view/orders";
 import Address from "@/components/shopping-view/address";
+import PersonalizedSections from "@/components/shopping-view/personalized-sections";
 
 function ShoppingAccount() {
   const { user } = useSelector((state) => state.auth);
@@ -41,6 +42,7 @@ function ShoppingAccount() {
             <TabsContent value="address" className="mt-5"><Address /></TabsContent>
           </Tabs>
         </section>
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"><div className="mb-5"><h2 className="text-xl font-bold text-slate-950">Your shopping preferences</h2><p className="mt-1 text-sm text-slate-500">Saved products and your recent discoveries, synced to your account.</p></div><PersonalizedSections variant="account" /></section>
       </div>
     </main>
   );
