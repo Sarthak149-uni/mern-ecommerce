@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,14 +17,14 @@ export default function AdminSaasPayments() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const load = async () => {
+  const load = useCallback(async () => {
     const [requestResult, settingsResult] = await Promise.all([
       api.get("/admin/saas/payment-requests", { params: { status } }),
       api.get("/saas/stores/payment-options"),
     ]);
     setRequests(requestResult.data.data || []);
     setSettings(settingsResult.data.data || { qrImageUrl: "", prices: emptyPrices });
-  };
+  }, [status]);
   useEffect(() => {
     load().catch((e) => {
       const code = e.response?.status;
@@ -32,7 +32,7 @@ export default function AdminSaasPayments() {
         ? "Your admin session could not be verified. Please sign out, sign in again, and reopen SaaS Payments."
         : e.response?.data?.message || "Billing data could not be loaded. Please retry in a moment.");
     });
-  }, [status]);
+  }, [load]);
 
   const uploadQr = async () => {
     if (!qrFile) return settings.qrImageUrl;
