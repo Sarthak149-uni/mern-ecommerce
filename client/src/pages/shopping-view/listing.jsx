@@ -252,7 +252,7 @@ function ShoppingListing() {
             ))}
           </div>
         ) : productList?.length > 0 ? (
-          <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 p-3 sm:gap-4 sm:p-5 lg:grid-cols-3 xl:grid-cols-4">
             {productList.map((product) => (
               <ShoppingProductTile
                 key={product._id}
