@@ -415,3 +415,92 @@
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Auth and independently branded public storefronts share the same depth language */
+.shop-auth-shell {
+  min-height: 100vh;
+  color: #111a31;
+  background:
+    radial-gradient(ellipse at 18% 18%,rgba(99,102,241,.17),transparent 34rem),
+    radial-gradient(ellipse at 85% 82%,rgba(56,189,248,.14),transparent 32rem),
+    linear-gradient(145deg,#f6f8ff,#e9eefb 55%,#f8faff);
+}
+.shop-auth-shell > div:first-child {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 70% 22%,rgba(129,140,248,.42),transparent 28rem),
+    radial-gradient(circle at 18% 85%,rgba(14,165,233,.2),transparent 25rem),
+    linear-gradient(145deg,#070d1d,#111d3d 60%,#1c2e59) !important;
+}
+.shop-auth-shell > div:first-child::before {
+  position: absolute; inset: 0; z-index: -1; content: "";
+  opacity: .18;
+  background-image: linear-gradient(rgba(255,255,255,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.12) 1px,transparent 1px);
+  background-size: 42px 42px;
+  mask-image: radial-gradient(ellipse at center,#000,transparent 78%);
+}
+.shop-auth-shell > div:first-child h1 {
+  color: #fff;
+  text-shadow: 0 12px 34px rgba(0,0,0,.32);
+  transform: perspective(700px) rotateY(-5deg);
+}
+.shop-auth-shell > div:last-child > div {
+  width: min(100%,440px);
+  border: 1px solid rgba(255,255,255,.8);
+  border-radius: 28px;
+  padding: clamp(24px,4vw,38px);
+  background: rgba(255,255,255,.76);
+  box-shadow: 0 30px 80px rgba(25,39,82,.15),inset 0 1px #fff;
+  backdrop-filter: blur(22px);
+}
+.shop-auth-shell input {
+  min-height: 46px;
+  border-radius: 12px;
+  border-color: rgba(148,163,184,.35);
+  background: rgba(255,255,255,.92);
+}
+.shop-auth-shell button[type="submit"] {
+  min-height: 46px;
+  border-radius: 12px;
+  box-shadow: 0 10px 22px rgba(67,86,210,.22),inset 0 1px rgba(255,255,255,.18);
+}
+.shop-public-store {
+  background:
+    radial-gradient(ellipse at 5% 0%,rgba(99,102,241,.09),transparent 30rem),
+    radial-gradient(ellipse at 95% 12%,rgba(56,189,248,.09),transparent 30rem),
+    linear-gradient(180deg,#f8faff,#f1f4fb 70%,#fbfcff) !important;
+}
+.shop-public-store > header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 0 0 30px 30px;
+  box-shadow: 0 25px 60px rgba(15,23,42,.2),inset 0 1px rgba(255,255,255,.18);
+}
+.shop-public-store > header::after {
+  position: absolute; inset: 0; z-index: -1; content: "";
+  opacity: .18;
+  background-image: linear-gradient(rgba(255,255,255,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.1) 1px,transparent 1px);
+  background-size: 38px 38px;
+}
+.shop-public-store article {
+  border-color: rgba(148,163,184,.25) !important;
+  border-radius: 22px !important;
+  background: linear-gradient(145deg,#fff,#f8faff) !important;
+  box-shadow: 0 14px 32px rgba(25,39,82,.08),inset 0 1px #fff !important;
+  transition: transform .3s ease,box-shadow .3s ease,border-color .3s ease;
+}
+.shop-public-store article:hover {
+  transform: perspective(1100px) rotateX(2deg) rotateY(-2deg) translateY(-6px);
+  border-color: rgba(99,102,241,.35) !important;
+  box-shadow: 0 26px 48px rgba(25,39,82,.15) !important;
+}
+.shop-public-store article img { object-fit: contain; background: #f4f6fb; mix-blend-mode: multiply; }
+.shop-public-store article a { border-radius: 12px; box-shadow: 0 9px 20px rgba(37,59,140,.16); }
+@media(prefers-reduced-motion:reduce) {
+  .shop-public-store article:hover { transform: none; }
+}
