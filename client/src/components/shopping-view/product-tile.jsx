@@ -4,7 +4,7 @@ import { brandOptionsMap, categoryOptionsMap } from "@/config";
 import { Badge } from "../ui/badge";
 import { Heart } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
-import { toggleWishlist } from "@/store/shop/personalization-slice";
+import { fetchPersonalization, toggleWishlist } from "@/store/shop/personalization-slice";
 import { useToast } from "@/components/ui/use-toast";
 
 const apiBase = import.meta.env.PROD ? "/api" : (import.meta.env.VITE_API_URL || "http://localhost:5000/api");
@@ -25,6 +25,7 @@ function ShoppingProductTile({ product, handleGetProductDetails, handleAddtoCart
     dispatch(toggleWishlist(String(product?._id))).then((result) => {
       if (result.meta.requestStatus === "fulfilled") {
         toast({ title: result.payload.wishlisted ? "Saved to your wishlist" : "Removed from your wishlist" });
+        dispatch(fetchPersonalization());
       } else {
         toast({ title: "Could not update wishlist", description: result.payload || "Please sign in again and retry.", variant: "destructive" });
       }
