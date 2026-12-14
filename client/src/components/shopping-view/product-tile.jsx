@@ -33,10 +33,10 @@ function ShoppingProductTile({ product, handleGetProductDetails, handleAddtoCart
   }
 
   return (
-    <Card className="group relative mx-auto w-full max-w-sm overflow-hidden border-slate-200 transition duration-200 hover:-translate-y-1 hover:shadow-lg">
+    <Card className="group relative mx-auto w-full max-w-sm overflow-hidden rounded-2xl border-slate-200 bg-white shadow-[0_8px_28px_rgba(15,23,42,.045)] transition duration-300 hover:-translate-y-1.5 hover:border-slate-300 hover:shadow-[0_20px_42px_rgba(15,23,42,.12)]">
       <div className="relative cursor-pointer" onClick={() => handleGetProductDetails(product?._id)}>
         <div className="relative">
-          <img src={product?.image || "https://placehold.co/600x600?text=Product"} alt={product?.title} className="h-[220px] w-full object-cover sm:h-[260px]" loading="lazy" />
+          <img src={product?.image || "https://placehold.co/600x600?text=Product"} alt={product?.title} className="h-[190px] w-full bg-slate-50 object-cover transition duration-700 group-hover:scale-[1.035] sm:h-[235px]" loading="lazy" />
           <button type="button" onClick={handleWishlist} aria-label={isWishlisted ? "Remove from wishlist" : "Save to wishlist"} aria-pressed={isWishlisted} className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-md transition hover:scale-105 hover:text-rose-600">
             <Heart className={`h-5 w-5 ${isWishlisted ? "fill-rose-500 text-rose-500" : ""}`} />
           </button>
@@ -51,7 +51,7 @@ function ShoppingProductTile({ product, handleGetProductDetails, handleAddtoCart
             <Badge className="absolute left-2 top-2 bg-red-500">Sale</Badge>
           ) : null}
         </div>
-        <CardContent className="p-4">
+        <CardContent className="p-3.5 sm:p-4">
           <h2 className="mb-2 line-clamp-2 min-h-14 text-base font-bold">{product?.title}</h2>
           <div className="mb-2 flex items-center justify-between gap-2 text-sm text-muted-foreground">
             <span>{categoryOptionsMap[product?.category] || product?.category}</span>
@@ -64,7 +64,7 @@ function ShoppingProductTile({ product, handleGetProductDetails, handleAddtoCart
           {isAffiliate && <p className="mt-2 text-xs text-muted-foreground">Sold by {product?.merchantName || "partner merchant"}{product?.sourceProvider === "flipkart" && product?.sourceLastSyncedAt ? ` · Updated ${new Date(product.sourceLastSyncedAt).toLocaleDateString("en-IN")}` : ""}</p>}
         </CardContent>
       </div>
-      <CardFooter className="pt-0">
+      <CardFooter className="px-3.5 pb-3.5 pt-0 sm:px-4 sm:pb-4">
         {isAffiliate ? (
           <Button asChild className="w-full">
             <a href={merchantUrl} target="_blank" rel="sponsored nofollow noopener noreferrer">View at {product?.merchantName || "merchant"}</a>
