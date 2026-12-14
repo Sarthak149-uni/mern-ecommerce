@@ -15,6 +15,7 @@ import { addToCart, fetchCartItems } from "@/store/shop/cart-slice";
 import { useToast } from "@/components/ui/use-toast";
 import ProductDetailsDialog from "@/components/shopping-view/product-details";
 import { getFeatureImages } from "@/store/common-slice";
+import PersonalizedSections from "@/components/shopping-view/personalized-sections";
 
 const affiliateMerchants = [
   { slug: "myntra", name: "Myntra", categories: "Fashion, footwear & accessories", initials: "M", tone: "bg-pink-50 text-pink-700" },
@@ -129,6 +130,8 @@ function ShoppingHome() {
           {brandsWithIcon.map((brand) => <button key={brand.id} type="button" onClick={() => handleNavigateToListingPage(brand, "brand")} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700"><brand.icon className="h-5 w-5" /></span><span className="font-semibold">{brand.label}</span></button>)}
         </div>
       </section>
+
+      <PersonalizedSections variant="home" />
 
       <section className="border-y border-slate-100 bg-slate-50 px-4 py-12 sm:py-14">
         <div className="mx-auto max-w-7xl">
