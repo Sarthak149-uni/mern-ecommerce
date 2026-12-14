@@ -28,7 +28,7 @@ const getPersonalization = async (req, res) => {
     const seeds = [...recentlyViewed, ...wishlist];
     const categories = [...new Set(seeds.map((product) => product.category).filter(Boolean))];
     const brands = [...new Set(seeds.map((product) => product.brand).filter(Boolean))];
-    const excludedIds = [...new Set([...wishlist, ...recentlyViewed].map((product) => String(product._id)))];
+    const excludedIds = [...new Map([...wishlist, ...recentlyViewed].map((product) => [String(product._id), product._id])).values()];
 
     let recommendationQuery = {};
     if (categories.length || brands.length) {
