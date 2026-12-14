@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import { Heart, History, Sparkles } from "lucide-react";
+import { Heart, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fetchPersonalization } from "@/store/shop/personalization-slice";
 import { fetchProductDetails } from "@/store/shop/products-slice";
 import { addToCart, fetchCartItems } from "@/store/shop/cart-slice";
@@ -32,14 +31,14 @@ function PersonalizedSections({ variant = "home" }) {
   }, [dispatch]);
 
   useEffect(() => {
-    if (productDetails) setOpenDetailsDialog(true);
-  }, [productDetails]);
+    if (variant === "account" && productDetails) setOpenDetailsDialog(true);
+  }, [productDetails, variant]);
 
   function openProduct(productId) {
     dispatch(fetchProductDetails(productId));
   }
 
-  function addProductToCart(productId, totalStock) {
+  function addProductToCart(productId) {
     dispatch(addToCart({ userId: user?.id, productId, quantity: 1 })).then((result) => {
       if (result?.payload?.success) {
         dispatch(fetchCartItems(user?.id));
@@ -73,7 +72,7 @@ function PersonalizedSections({ variant = "home" }) {
   return (
     <>
       {variant === "home" ? <div className="mx-auto max-w-7xl space-y-10 px-4 py-12">{content}</div> : <div className="space-y-8">{content}</div>}
-      <ProductDetailsDialog open={openDetailsDialog} setOpen={setOpenDetailsDialog} productDetails={productDetails} />
+      {variant === "account" && <ProductDetailsDialog open={openDetailsDialog} setOpen={setOpenDetailsDialog} productDetails={productDetails} />}
     </>
   );
 }
