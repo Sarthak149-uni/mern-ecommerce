@@ -2,6 +2,7 @@ import ProductFilter from "@/components/shopping-view/filter";
 import ProductDetailsDialog from "@/components/shopping-view/product-details";
 import ShoppingProductTile from "@/components/shopping-view/product-tile";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -18,7 +19,7 @@ import {
   fetchAllFilteredProducts,
   fetchProductDetails,
 } from "@/store/shop/products-slice";
-import { ArrowUpDownIcon, PackageSearch, SlidersHorizontal, X } from "lucide-react";
+import { ArrowUpDownIcon, PackageSearch, SlidersHorizontal, X, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useSearchParams } from "react-router-dom";
@@ -148,14 +149,44 @@ function ShoppingListing() {
     if (productDetails !== null) setOpenDetailsDialog(true);
   }, [productDetails]);
 
-  return (
-    <div className="container mx-auto grid grid-cols-1 gap-6 p-4 md:grid-cols-[220px_minmax(0,1fr)] md:p-6">
-      <ProductFilter filters={filters} handleFilter={handleFilter} />
+  const quickCategories = [
+    { id: "men", label: "Men", image: "https://images.unsplash.com/photo-1516257984-b1b4d707412e?auto=format&fit=crop&w=420&q=80" },
+    { id: "women", label: "Women", image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=420&q=80" },
+    { id: "footwear", label: "Footwear", image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=420&q=80" },
+    { id: "electronics", label: "Electronics", image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=420&q=80" },
+    { id: "beauty", label: "Beauty", image: "https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=420&q=80" },
+  ];
 
-      <section className="min-w-0 overflow-hidden rounded-xl border bg-background shadow-sm">
+  return (
+    <>
+    <section className="relative isolate overflow-hidden bg-slate-950 text-white">
+      <div className="absolute inset-0 -z-20 bg-[url('https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=2000&q=85')] bg-cover bg-center opacity-35" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-slate-950 via-slate-950/90 to-slate-900/45" />
+      <div className="mx-auto flex min-h-[250px] max-w-7xl flex-col justify-center px-5 py-12 sm:px-8 lg:min-h-[290px]">
+        <p className="mb-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.28em] text-sky-200"><Sparkles className="h-4 w-4" /> The SHOP IT edit</p>
+        <h1 className="max-w-2xl text-4xl font-black leading-[1.02] tracking-tight sm:text-5xl">Find your next<br/><span className="text-sky-200">favourite thing.</span></h1>
+        <p className="mt-4 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">Explore a considered mix of everyday essentials, standout styles and useful tech — all in one place.</p>
+        <div className="mt-6 flex flex-wrap gap-2">
+          {quickCategories.map((item) => <button key={item.id} type="button" onClick={() => { setFilters({ category: [item.id] }); sessionStorage.setItem("filters", JSON.stringify({ category: [item.id] })); }} className="group inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 py-1.5 pl-1.5 pr-4 text-xs font-semibold text-white backdrop-blur transition hover:-translate-y-0.5 hover:border-white/35 hover:bg-white/20">
+            <img src={item.image} alt="" className="h-7 w-7 rounded-full object-cover" />{item.label}
+          </button>)}
+        </div>
+      </div>
+    </section>
+    <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-9">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-blue-700">Curated discovery</p><h2 className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Explore products</h2><p className="mt-1 text-sm text-slate-500">Find the right pick with filters, categories and sorting.</p></div>
+        <Sheet>
+          <SheetTrigger asChild><Button variant="outline" className="gap-2 rounded-xl md:hidden"><SlidersHorizontal className="h-4 w-4"/> Filters {activeFilters.length > 0 && <span className="rounded-full bg-slate-950 px-2 py-0.5 text-[10px] text-white">{activeFilters.length}</span>}</Button></SheetTrigger>
+          <SheetContent side="left" className="w-[min(88vw,360px)] overflow-y-auto p-0"><ProductFilter filters={filters} handleFilter={handleFilter}/></SheetContent>
+        </Sheet>
+      </div>
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[230px_minmax(0,1fr)]">
+      <aside className="hidden md:block"><div className="sticky top-24"><ProductFilter filters={filters} handleFilter={handleFilter}/></div></aside>
+      <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_14px_45px_rgba(15,23,42,.055)]">
         <div className="flex flex-col gap-4 border-b p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-xl font-extrabold">Discover products</h1>
+            <h1 className="text-lg font-extrabold text-slate-950">The collection</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {isLoading
                 ? "Finding products for you..."
@@ -185,7 +216,7 @@ function ShoppingListing() {
         </div>
 
         {activeFilters.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-slate-50/80 px-4 py-3">
             <span className="mr-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               <SlidersHorizontal className="h-3.5 w-3.5" />
               Active filters
@@ -210,7 +241,7 @@ function ShoppingListing() {
         )}
 
         {isLoading ? (
-          <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 p-3 sm:gap-4 sm:p-5 lg:grid-cols-3 xl:grid-cols-4">
             {Array.from({ length: 8 }, (_, index) => (
               <div key={index} className="space-y-3">
                 <Skeleton className="h-[220px] w-full rounded-lg" />
@@ -257,6 +288,8 @@ function ShoppingListing() {
         productDetails={productDetails}
       />
     </div>
+    </div>
+    </>
   );
 }
 
