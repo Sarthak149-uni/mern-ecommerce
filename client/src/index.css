@@ -143,3 +143,13 @@
 .admin-product-price { color: #fff; font-size: 17px; }
 .admin-product-footer { border-top: 1px solid rgba(255,255,255,.07); padding-top: 14px !important; }
 @media(prefers-reduced-motion:reduce){.admin-product-card,.admin-product-image img{transition:none}}
+
+/* Admin-wide theme tokens and form controls */
+.admin-main { --background: 222.2 47% 8%; --foreground: 210 40% 98%; --card: 222.2 42% 11%; --card-foreground: 210 40% 98%; --popover: 222.2 42% 11%; --popover-foreground: 210 40% 98%; --border: 217.2 32.6% 22%; --input: 217.2 32.6% 22%; --muted: 217.2 32.6% 17.5%; --muted-foreground: 215 20.2% 65.1%; }
+.admin-main input:not([type="file"]), .admin-main select, .admin-main textarea { color: #f8fafc; border-color: rgba(255,255,255,.14); background-color: rgba(5,10,22,.72); }
+.admin-main input::placeholder, .admin-main textarea::placeholder { color: rgba(203,213,225,.4); }
+.admin-main select option { color: #f8fafc; background: #111827; }
+.admin-main .bg-white:not(.admin-product-image img) { background-color: #111827 !important; }
+.admin-main [role="dialog"] { color: #f8fafc; border-color: rgba(255,255,255,.12); background: #101729; }
+.admin-main .text-black { color: #f8fafc !important; }
+.admin-main .text-muted-foreground { color: rgba(203,213,225,.62) !important; }
