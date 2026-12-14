@@ -123,6 +123,13 @@ function ShoppingHome() {
         </div>
       </section>
 
+      <section className="mx-auto max-w-7xl px-4 pb-12 sm:pb-14">
+        <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-700">Popular labels</p><h2 className="mt-2 text-2xl font-black">Shop by brand</h2><p className="mt-1 text-sm text-slate-500">Explore collections from familiar names.</p></div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {brandsWithIcon.map((brand) => <button key={brand.id} type="button" onClick={() => handleNavigateToListingPage(brand, "brand")} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700"><brand.icon className="h-5 w-5" /></span><span className="font-semibold">{brand.label}</span></button>)}
+        </div>
+      </section>
+
       <section className="border-y border-slate-100 bg-slate-50 px-4 py-12 sm:py-14">
         <div className="mx-auto max-w-7xl">
           <div className="mb-7 text-center"><p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-700">Shop our partner platforms</p><h2 className="mt-2 text-2xl font-black sm:text-3xl">Stores you know. Finds you’ll love.</h2><p className="mt-2 text-sm text-slate-500">Explore partner merchants through tracked links.</p></div>
