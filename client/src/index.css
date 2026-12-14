@@ -68,7 +68,7 @@
   }
 }
 
-/* Nexus admin workspace */
+/* SHOP IT admin workspace */
 .admin-shell { color: #f8fafc; background: #080d1b; }
 .admin-sidebar { background: radial-gradient(ellipse at 10% 0%, rgba(99,102,241,.16), transparent 38%), #0b1020; border-right: 1px solid rgba(255,255,255,.08); }
 .admin-header { position: sticky; top: 0; z-index: 20; background: rgba(10,15,29,.88); border-bottom: 1px solid rgba(255,255,255,.08); backdrop-filter: blur(18px); }
@@ -113,3 +113,33 @@
 .admin-footnote { display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:rgba(255,255,255,.35);font-size:10px; }.admin-footnote button{display:inline-flex;align-items:center;gap:5px;margin-left:auto;color:#c4b5fd;font-weight:700}
 @media(max-width:640px){.admin-hero{padding:22px 18px;border-radius:19px}.admin-hero-bottom{font-size:9px}.admin-footnote button{margin-left:0}}
 @media(prefers-reduced-motion:reduce){.admin-metric,.admin-orb-one{animation:none}.admin-metric,.admin-nav-item,.admin-shortcut,.admin-primary-action,.admin-secondary-action{transition:none}}
+
+
+/* SHOP IT admin polish: consistent dark surfaces across admin tools */
+.admin-billing-page { color: #f8fafc; }
+.admin-billing-page header h1 { color: #f8fafc; letter-spacing: -.025em; }
+.admin-billing-page header p, .admin-billing-page .text-muted-foreground { color: rgba(203,213,225,.62) !important; }
+.admin-billing-card { color: #f8fafc !important; border: 1px solid rgba(255,255,255,.09) !important; background: linear-gradient(145deg,rgba(20,27,47,.97),rgba(12,18,34,.98)) !important; box-shadow: 0 18px 42px rgba(0,0,0,.2) !important; }
+.admin-billing-card h3 { color: #f8fafc !important; }
+.admin-billing-card input:not([type="file"]) { color: #f8fafc !important; border-color: rgba(255,255,255,.14) !important; background: rgba(5,10,22,.68) !important; }
+.admin-billing-card input::placeholder { color: rgba(203,213,225,.38) !important; }
+.admin-billing-card input[type="file"] { color: #cbd5e1 !important; border: 1px solid rgba(255,255,255,.13) !important; background: rgba(5,10,22,.68) !important; }
+.admin-billing-card input[type="file"]::file-selector-button { margin-right: 14px; border: 0; border-radius: 7px; padding: 8px 12px; color: #ede9fe; background: rgba(139,92,246,.2); cursor: pointer; }
+.admin-billing-card .border { border-color: rgba(255,255,255,.1); }
+.admin-billing-card .admin-payment-request { border-color: rgba(255,255,255,.09); background: rgba(255,255,255,.025); }
+.admin-billing-card .admin-payment-request strong, .admin-billing-card .admin-payment-request p, .admin-billing-card .admin-payment-request h3 { color: #e2e8f0; }
+.admin-billing-alert { border: 1px solid; border-radius: 12px; padding: 13px 15px; font-size: 13px; }
+.admin-billing-alert.success { color: #a7f3d0; border-color: rgba(16,185,129,.25); background: rgba(16,185,129,.1); }
+.admin-billing-alert.error { color: #fecaca; border-color: rgba(248,113,113,.28); background: rgba(239,68,68,.1); }
+.admin-product-card { color: #f8fafc !important; border: 1px solid rgba(255,255,255,.1) !important; border-radius: 18px !important; background: linear-gradient(145deg,rgba(20,27,47,.98),rgba(11,17,33,.99)) !important; box-shadow: 0 14px 34px rgba(0,0,0,.2) !important; transition: transform .22s ease,border-color .22s ease,box-shadow .22s ease; }
+.admin-product-card:hover { transform: translateY(-4px); border-color: rgba(167,139,250,.36) !important; box-shadow: 0 22px 42px rgba(0,0,0,.28) !important; }
+.admin-product-image { position: relative; display: grid; height: 220px; overflow: hidden; place-items: center; background: radial-gradient(circle at 50% 35%,rgba(99,102,241,.16),transparent 58%), #0a1020; }
+.admin-product-image img { width: 100%; height: 100%; object-fit: contain; padding: 12px; transition: transform .3s ease; }
+.admin-product-card:hover .admin-product-image img { transform: scale(1.045); }
+.admin-product-image-fallback { display: flex; flex-direction: column; align-items: center; gap: 9px; color: rgba(203,213,225,.42); font-size: 11px; }
+.admin-product-type { position: absolute; top: 12px; right: 12px; border: 1px solid rgba(167,139,250,.22); border-radius: 99px; padding: 5px 9px; color: #ddd6fe; background: rgba(18,16,39,.82); backdrop-filter: blur(10px); font-size: 10px; }
+.admin-product-title { color: #f8fafc; line-height: 1.45; }
+.admin-product-muted { color: rgba(203,213,225,.58); }
+.admin-product-price { color: #fff; font-size: 17px; }
+.admin-product-footer { border-top: 1px solid rgba(255,255,255,.07); padding-top: 14px !important; }
+@media(prefers-reduced-motion:reduce){.admin-product-card,.admin-product-image img{transition:none}}
