@@ -38,7 +38,7 @@ function MenuItems({ onNavigate }) {
   }
 
   return (
-    <nav aria-label="Main navigation" className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-1">
+    <nav aria-label="Main navigation" className="flex flex-col gap-2 xl:flex-row xl:items-center xl:gap-1">
       {shoppingViewHeaderMenuItems.map((item) => {
         const active = item.id === "home"
           ? location.pathname === "/shop/home"
@@ -47,12 +47,8 @@ function MenuItems({ onNavigate }) {
             : item.id === "products"
               ? location.pathname === "/shop/listing" && !location.search
               : location.pathname === "/shop/listing" && new URLSearchParams(location.search).get("category") === item.id;
-        return (
-          <button key={item.id} type="button" onClick={() => handleNavigate(item)}
-            className={`rounded-full px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-950 ${active ? "bg-slate-100 text-slate-950" : "text-slate-600"}`}>
-            {item.label}
-          </button>
-        );
+        return <button key={item.id} type="button" onClick={() => handleNavigate(item)}
+          className={`rounded-full px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-slate-950 ${active ? "bg-slate-100 text-slate-950" : "text-slate-600"}`}>{item.label}</button>;
       })}
     </nav>
   );
@@ -75,7 +71,7 @@ function HeaderRightContent({ onNavigate }) {
   }, [dispatch, user?.id]);
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex shrink-0 items-center gap-2">
       <Sheet open={openCartSheet} onOpenChange={setOpenCartSheet}>
         <Button onClick={() => setOpenCartSheet(true)} variant="outline" size="icon" className="relative h-10 w-10 rounded-xl border-slate-200" aria-label="Open shopping cart">
           <ShoppingCart className="h-5 w-5" />
@@ -107,28 +103,24 @@ function ShoppingHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/95 shadow-sm backdrop-blur">
-      <div className="mx-auto flex h-[68px] max-w-[1600px] items-center justify-between gap-4 px-4 md:px-6">
+      <div className="mx-auto flex h-[68px] max-w-[1600px] items-center justify-between gap-3 px-4 md:px-6">
         <Link to="/shop/home" className="flex shrink-0 items-center gap-2.5" aria-label="SHOP IT home">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-950 text-white"><HousePlug className="h-5 w-5" /></span>
           <span className="text-lg font-black tracking-tight text-slate-950">SHOP <span className="text-blue-700">IT</span></span>
         </Link>
         <div className="hidden min-w-0 flex-1 justify-center xl:flex"><MenuItems /></div>
-        <div className="hidden shrink-0 items-center gap-2 lg:flex">
-          <Button variant="ghost" size="icon" className="rounded-xl" onClick={() => window.location.assign("/shop/search")} aria-label="Search products"><Search className="h-5 w-5" /></Button>
-          <HeaderRightContent />
-        </div>
-        <div className="flex items-center gap-2 lg:hidden">
+        <div className="flex shrink-0 items-center gap-2">
+          <Link to="/shop/search" className="hidden rounded-xl p-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950 sm:inline-flex" aria-label="Search products"><Search className="h-5 w-5" /></Link>
           <HeaderRightContent />
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-            <SheetTrigger asChild><Button variant="outline" size="icon" className="rounded-xl" aria-label="Open navigation"><Menu className="h-5 w-5" /></Button></SheetTrigger>
-            <SheetContent side="right" className="w-[ min(88vw,360px)] overflow-y-auto">
+            <SheetTrigger asChild><Button variant="outline" size="icon" className="rounded-xl xl:hidden" aria-label="Open navigation"><Menu className="h-5 w-5" /></Button></SheetTrigger>
+            <SheetContent side="right" className="w-[min(88vw,360px)] overflow-y-auto">
               <div className="mb-5"><p className="text-lg font-black">SHOP <span className="text-blue-700">IT</span></p><p className="text-xs text-slate-500">Find something you love.</p></div>
               <MenuItems onNavigate={() => setMobileOpen(false)} />
               <Button variant="outline" className="mt-4 w-full justify-start" onClick={() => { window.location.assign("/shop/search"); setMobileOpen(false); }}><Search className="mr-2 h-4 w-4" />Search products</Button>
             </SheetContent>
           </Sheet>
         </div>
-        <div className="hidden shrink-0 lg:block xl:hidden"><HeaderRightContent /></div>
       </div>
     </header>
   );
