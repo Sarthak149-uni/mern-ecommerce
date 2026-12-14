@@ -1,9 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  Airplay, BabyIcon, CloudLightning, Dumbbell,
-  Heater, Images, Home, Laptop, Search, Shirt, ShirtIcon, ShoppingBasket,
-  Sparkles, Store, UmbrellaIcon, WatchIcon, WashingMachine, ArrowRight, BadgeCheck
+  BabyIcon, CloudLightning, Dumbbell, Home, Laptop, Search, ShirtIcon,
+  Sparkles, Store, UmbrellaIcon, WatchIcon, ArrowRight, BadgeCheck
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
@@ -37,10 +36,13 @@ const categoriesWithIcon = [
   { id: "beauty", label: "Beauty", icon: Sparkles, note: "Care and confidence", image: "https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=900&q=85" },
   { id: "sports", label: "Sports & Fitness", icon: Dumbbell, note: "Move your way", image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=85" },
 ];
-const brandsWithIcon = [
-  { id: "nike", label: "Nike", icon: Shirt }, { id: "adidas", label: "Adidas", icon: WashingMachine },
-  { id: "puma", label: "Puma", icon: ShoppingBasket }, { id: "levi", label: "Levi's", icon: Airplay },
-  { id: "zara", label: "Zara", icon: Images }, { id: "h&m", label: "H&M", icon: Heater },
+const brandsWithLogo = [
+  { id: "nike", label: "Nike", logo: "https://cdn.simpleicons.org/nike/111827", alt: "Nike logo" },
+  { id: "adidas", label: "Adidas", logo: "https://cdn.simpleicons.org/adidas/111827", alt: "Adidas logo" },
+  { id: "puma", label: "Puma", logo: "https://cdn.simpleicons.org/puma/111827", alt: "Puma logo" },
+  { id: "levi", label: "Levi's", logo: "https://cdn.simpleicons.org/levis/111827", alt: "Levi's logo" },
+  { id: "zara", label: "Zara", logo: "https://cdn.simpleicons.org/zara/111827", alt: "Zara logo" },
+  { id: "h&m", label: "H&M", logo: "https://cdn.simpleicons.org/hm/111827", alt: "H&M logo" },
 ];
 
 function ShoppingHome() {
@@ -48,11 +50,15 @@ function ShoppingHome() {
   const [searchTerm, setSearchTerm] = useState("");
   const [openDetailsDialog, setOpenDetailsDialog] = useState(false);
   const { productList, productDetails, isLoading } = useSelector((state) => state.shopProducts);
+  const { recommendations, recentlyViewed } = useSelector((state) => state.shopPersonalization);
   const { featureImageList } = useSelector((state) => state.commonFeature);
   const { user } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { toast } = useToast();
+
+  const personalizedProductIds = new Set([...(recommendations || []), ...(recentlyViewed || [])].map((product) => String(product?._id)).filter(Boolean));
+  const discoveryProducts = [...new Map((productList || []).filter((product) => product?._id && !personalizedProductIds.has(String(product._id))).map((product) => [String(product._id), product])).values()].slice(0, 8);
 
   function handleNavigateToListingPage(item, section) {
     sessionStorage.setItem("filters", JSON.stringify({ [section]: [item.id] }));
@@ -151,7 +157,7 @@ function ShoppingHome() {
       <section className="mx-auto max-w-7xl px-4 pb-12 sm:pb-14">
         <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-700">Popular labels</p><h2 className="mt-2 text-2xl font-black">Shop by brand</h2><p className="mt-1 text-sm text-slate-500">Explore collections from familiar names.</p></div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {brandsWithIcon.map((brand) => <button key={brand.id} type="button" onClick={() => handleNavigateToListingPage(brand, "brand")} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700"><brand.icon className="h-5 w-5" /></span><span className="font-semibold">{brand.label}</span></button>)}
+          {brandsWithLogo.map((brand) => <button key={brand.id} type="button" onClick={() => handleNavigateToListingPage(brand, "brand")} className="group flex min-h-[82px] items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-4 text-left transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-50 p-2.5 transition group-hover:bg-blue-50"><img src={brand.logo} alt={brand.alt} loading="lazy" className="max-h-full max-w-full object-contain" /></span><span className="font-semibold">{brand.label}</span><ArrowRight className="ml-auto h-4 w-4 text-slate-300 transition group-hover:translate-x-1 group-hover:text-blue-700" /></button>)}
         </div>
       </section>
 
@@ -161,14 +167,14 @@ function ShoppingHome() {
         <div className="mx-auto max-w-7xl">
           <div className="mb-7 text-center"><p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-700">Shop our partner platforms</p><h2 className="mt-2 text-2xl font-black sm:text-3xl">Stores you know. Finds you’ll love.</h2><p className="mt-2 text-sm text-slate-500">Explore partner merchants through tracked links.</p></div>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {affiliateMerchants.map((merchant) => <a key={merchant.slug} href={`${import.meta.env.PROD ? "/api" : (import.meta.env.VITE_API_URL || "http://localhost:5000/api")}/shop/merchants/${merchant.slug}/out`} target="_blank" rel="sponsored nofollow noopener noreferrer" className="group rounded-2xl border border-slate-200 bg-white p-4 transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-md sm:p-5"><div className="flex items-center gap-3"><span className={`flex h-10 w-10 items-center justify-center rounded-xl text-sm font-black ${merchant.tone}`}>{merchant.initials}</span><h3 className="font-bold">{merchant.name}</h3></div><p className="mt-3 text-xs leading-5 text-slate-500">{merchant.categories}</p><span className="mt-4 inline-flex items-center text-xs font-bold text-blue-700">Explore store <ArrowRight className="ml-1 h-3 w-3 transition group-hover:translate-x-1" /></span></a>)}
-          </div>
+            {affiliateMerchants.map((merchant) => <a key={merchant.slug} href={`${import.meta.env.PROD ? "/api" : (import.meta.env.VITE_API_URL || "http://localhost:5000/api")}/shop/merchants/${merchant.slug}/out`} target="_blank" rel="sponsored nofollow noopener noreferrer" className="group rounded-2xl border border-slate-200 bg-white p-4 transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg sm:p-5"><div className="flex items-center gap-3"><span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-100 bg-slate-50 p-2.5 ${merchant.tone}`}><img src={`https://www.google.com/s2/favicons?domain=${merchant.slug === "the-man-company" ? "themancompany.com" : merchant.slug === "dr-sheths" ? "drsheths.com" : merchant.slug + ".com"}&sz=128`} alt={`${merchant.name} logo`} loading="lazy" className="h-8 w-8 object-contain" onError={(event) => { event.currentTarget.style.display = "none"; }} /></span><h3 className="font-bold">{merchant.name}</h3></div><p className="mt-3 text-xs leading-5 text-slate-500">{merchant.categories}</p><span className="mt-4 inline-flex items-center text-xs font-bold text-blue-700">Explore store <ArrowRight className="ml-1 h-3 w-3 transition group-hover:translate-x-1" /></span></a>)}
+          </div>>
         </div>
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-12 sm:py-14">
         <div className="mb-7 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-700">Picked from the catalogue</p><h2 className="mt-2 text-2xl font-black sm:text-3xl">Discover products</h2><p className="mt-2 text-sm text-slate-500">Browse products and follow through to the merchant to complete your purchase.</p></div><Button variant="outline" onClick={() => navigate("/shop/listing")}>Browse catalogue <ArrowRight className="ml-2 h-4 w-4" /></Button></div>
-        {isLoading ? <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">{Array.from({ length: 8 }, (_, index) => <div key={index} className="space-y-3"><div className="h-52 animate-pulse rounded-xl bg-slate-100" /><div className="h-4 w-4/5 animate-pulse rounded bg-slate-100" /><div className="h-4 w-2/3 animate-pulse rounded bg-slate-100" /></div>)}</div> : productList?.length ? <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">{productList.slice(0, 8).map((product) => <ShoppingProductTile key={product._id} handleGetProductDetails={handleGetProductDetails} product={product} handleAddtoCart={handleAddtoCart} />)}</div> : <div className="rounded-2xl border border-dashed border-slate-300 px-6 py-12 text-center"><p className="font-semibold">Products are being refreshed</p><p className="mt-1 text-sm text-slate-500">Please check back shortly or explore our partner stores.</p></div>}
+        {isLoading ? <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">{Array.from({ length: 8 }, (_, index) => <div key={index} className="space-y-3"><div className="h-52 animate-pulse rounded-xl bg-slate-100" /><div className="h-4 w-4/5 animate-pulse rounded bg-slate-100" /><div className="h-4 w-2/3 animate-pulse rounded bg-slate-100" /></div>)}</div> : productList?.length ? <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">{discoveryProducts.map((product) => <ShoppingProductTile key={product._id} handleGetProductDetails={handleGetProductDetails} product={product} handleAddtoCart={handleAddtoCart} />)}</div> : <div className="rounded-2xl border border-dashed border-slate-300 px-6 py-12 text-center"><p className="font-semibold">Products are being refreshed</p><p className="mt-1 text-sm text-slate-500">Please check back shortly or explore our partner stores.</p></div>}
       </section>
 
       <section className="bg-slate-950 px-4 py-12 text-white">
