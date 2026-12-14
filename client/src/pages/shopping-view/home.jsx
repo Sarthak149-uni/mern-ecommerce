@@ -1,8 +1,7 @@
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
-  Airplay, BabyIcon, ChevronLeftIcon, ChevronRightIcon, CloudLightning, Dumbbell,
+  Airplay, BabyIcon, CloudLightning, Dumbbell,
   Heater, Images, Home, Laptop, Search, Shirt, ShirtIcon, ShoppingBasket,
   Sparkles, Store, UmbrellaIcon, WatchIcon, WashingMachine, ArrowRight, BadgeCheck
 } from "lucide-react";
@@ -15,6 +14,7 @@ import { addToCart, fetchCartItems } from "@/store/shop/cart-slice";
 import { useToast } from "@/components/ui/use-toast";
 import ProductDetailsDialog from "@/components/shopping-view/product-details";
 import { getFeatureImages } from "@/store/common-slice";
+import PersonalizedSections from "@/components/shopping-view/personalized-sections";
 
 const affiliateMerchants = [
   { slug: "myntra", name: "Myntra", categories: "Fashion, footwear & accessories", initials: "M", tone: "bg-pink-50 text-pink-700" },
@@ -27,15 +27,15 @@ const affiliateMerchants = [
   { slug: "dr-sheths", name: "Dr. Sheth’s", categories: "Skincare", initials: "S", tone: "bg-emerald-50 text-emerald-700" },
 ];
 const categoriesWithIcon = [
-  { id: "men", label: "Men", icon: ShirtIcon, note: "Everyday essentials" },
-  { id: "women", label: "Women", icon: CloudLightning, note: "Style and lifestyle" },
-  { id: "kids", label: "Kids", icon: BabyIcon, note: "Little discoveries" },
-  { id: "accessories", label: "Accessories", icon: WatchIcon, note: "The finishing touch" },
-  { id: "footwear", label: "Footwear", icon: UmbrellaIcon, note: "Step out in style" },
-  { id: "electronics", label: "Electronics", icon: Laptop, note: "Tech worth exploring" },
-  { id: "home-kitchen", label: "Home & Kitchen", icon: Home, note: "Make home yours" },
-  { id: "beauty", label: "Beauty", icon: Sparkles, note: "Care and confidence" },
-  { id: "sports", label: "Sports & Fitness", icon: Dumbbell, note: "Move your way" },
+  { id: "men", label: "Men", icon: ShirtIcon, note: "Everyday essentials", image: "https://images.unsplash.com/photo-1516257984-b1b4d707412e?auto=format&fit=crop&w=900&q=85" },
+  { id: "women", label: "Women", icon: CloudLightning, note: "Style and lifestyle", image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=900&q=85" },
+  { id: "kids", label: "Kids", icon: BabyIcon, note: "Little discoveries", image: "https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=900&q=85" },
+  { id: "accessories", label: "Accessories", icon: WatchIcon, note: "The finishing touch", image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=900&q=85" },
+  { id: "footwear", label: "Footwear", icon: UmbrellaIcon, note: "Step out in style", image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=85" },
+  { id: "electronics", label: "Electronics", icon: Laptop, note: "Tech worth exploring", image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=85" },
+  { id: "home-kitchen", label: "Home & Kitchen", icon: Home, note: "Make home yours", image: "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=900&q=85" },
+  { id: "beauty", label: "Beauty", icon: Sparkles, note: "Care and confidence", image: "https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=900&q=85" },
+  { id: "sports", label: "Sports & Fitness", icon: Dumbbell, note: "Move your way", image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=85" },
 ];
 const brandsWithIcon = [
   { id: "nike", label: "Nike", icon: Shirt }, { id: "adidas", label: "Adidas", icon: WashingMachine },
@@ -89,37 +89,62 @@ function ShoppingHome() {
 
   return (
     <div className="min-h-screen bg-white text-slate-950">
-      {featureImageList?.length > 0 ? (
-        <section className="relative h-[340px] overflow-hidden bg-slate-950 sm:h-[430px]">
-          {featureImageList.map((slide, index) => <img key={slide?._id || index} src={slide?.image} alt={`SHOP IT promotion ${index + 1}`} className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${index === currentSlide ? "opacity-100" : "opacity-0"}`} />)}
-          {featureImageList.length > 1 && <>
-            <Button variant="outline" size="icon" onClick={() => setCurrentSlide((currentSlide - 1 + featureImageList.length) % featureImageList.length)} className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/90" aria-label="Previous promotion"><ChevronLeftIcon className="h-4 w-4" /></Button>
-            <Button variant="outline" size="icon" onClick={() => setCurrentSlide((currentSlide + 1) % featureImageList.length)} className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/90" aria-label="Next promotion"><ChevronRightIcon className="h-4 w-4" /></Button>
-          </>}
-        </section>
-      ) : (
-        <section className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 px-4 py-16 text-center text-white sm:py-24">
-          <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-blue-500/10 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-32 -right-16 h-80 w-80 rounded-full bg-indigo-400/10 blur-3xl" />
-          <div className="relative mx-auto max-w-3xl">
-            <p className="mb-4 text-xs font-bold uppercase tracking-[0.32em] text-blue-200 sm:text-sm">A better way to discover</p>
-            <h1 className="text-4xl font-black tracking-tight sm:text-6xl">Find your next <span className="text-blue-300">favourite.</span></h1>
-            <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-slate-300 sm:text-lg">Explore products, compare discoveries and shop from stores you already trust.</p>
-            <form onSubmit={handleSearch} className="mx-auto mt-8 flex max-w-xl items-center gap-2 rounded-2xl bg-white p-2 shadow-2xl">
+      <section className="shop-hero relative isolate overflow-hidden bg-slate-950 text-white">
+        {featureImageList?.length > 0 && <div className="shop-hero-backdrop" style={{ backgroundImage: `url(${featureImageList[currentSlide]?.image})` }} />}
+        <div className="shop-hero-grid" />
+        <div className="shop-hero-glow shop-hero-glow-one" />
+        <div className="shop-hero-glow shop-hero-glow-two" />
+        <div className="relative mx-auto grid min-h-[560px] max-w-7xl items-center gap-8 px-5 py-14 sm:px-8 lg:grid-cols-[1.02fr_.98fr] lg:gap-4 lg:py-16">
+          <div className="relative z-10 max-w-2xl">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.22em] text-blue-100 shadow-lg backdrop-blur-xl">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_14px_rgba(52,211,153,.9)]" />
+              Discover more. Choose better.
+            </div>
+            <p className="mb-4 text-xs font-semibold uppercase tracking-[.34em] text-sky-200">The everyday edit · SHOP IT</p>
+            <h1 className="max-w-xl text-5xl font-black leading-[.98] tracking-[-.055em] sm:text-6xl xl:text-7xl">Your world.<br/><span className="shop-hero-gradient-text">Your next find.</span></h1>
+            <p className="mt-6 max-w-lg text-base leading-7 text-slate-300 sm:text-lg">A smarter space to explore fashion, tech and everyday essentials — with products and partner stores in one place.</p>
+            <form onSubmit={handleSearch} className="shop-search-shell mt-8 flex max-w-xl items-center gap-2 rounded-2xl border border-white/15 bg-white p-2 shadow-2xl">
               <Search className="ml-3 h-5 w-5 shrink-0 text-slate-400" />
-              <Input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search products, brands or categories" aria-label="Search products" className="h-11 border-0 text-slate-950 shadow-none focus-visible:ring-0" />
-              <Button type="submit" className="h-11 shrink-0 rounded-xl bg-blue-700 px-5 hover:bg-blue-800">Search</Button>
+              <Input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search products, brands or categories" aria-label="Search products" className="h-12 border-0 text-slate-950 shadow-none focus-visible:ring-0" />
+              <Button type="submit" className="h-12 shrink-0 rounded-xl bg-blue-700 px-5 hover:bg-blue-800">Search</Button>
             </form>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-xs text-slate-300"><span className="inline-flex items-center gap-1"><BadgeCheck className="h-4 w-4 text-emerald-300" />Trusted merchant destinations</span><span>·</span><span>Clear affiliate disclosures</span><span>·</span><span>One place to discover</span></div>
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-300">
+              <span className="inline-flex items-center gap-2"><BadgeCheck className="h-4 w-4 text-emerald-300"/>Trusted merchant destinations</span>
+              <span className="inline-flex items-center gap-2"><Sparkles className="h-4 w-4 text-sky-300"/>Personalised discovery</span>
+              <span className="inline-flex items-center gap-2"><Store className="h-4 w-4 text-violet-300"/>Curated partner stores</span>
+            </div>
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <Button onClick={() => navigate("/shop/listing")} className="h-12 rounded-xl bg-white px-6 font-bold text-slate-950 shadow-xl hover:bg-blue-50">Explore products <ArrowRight className="ml-2 h-4 w-4"/></Button>
+              <Button variant="outline" onClick={() => navigate("/shop/search")} className="h-12 rounded-xl border-white/25 bg-white/5 px-6 text-white hover:bg-white/10">Discover something new</Button>
+            </div>
           </div>
-        </section>
-      )}
+          <div className="shop-hero-stage relative mx-auto h-[360px] w-full max-w-[570px] sm:h-[440px] lg:h-[500px]" aria-label="Featured shopping categories">
+            <div className="shop-orbit shop-orbit-one" />
+            <div className="shop-orbit shop-orbit-two" />
+            <div className="shop-hero-core"><span>SHOP</span><strong>IT.</strong><small>FIND YOUR NEXT</small></div>
+            <div className="shop-float-card shop-float-card-main">
+              <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=90" alt="Red statement sneakers" />
+              <div><span>THE DAILY ROTATION</span><strong>Step into something new</strong></div>
+            </div>
+            <div className="shop-float-card shop-float-card-watch">
+              <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=85" alt="Minimal wristwatch" />
+              <div><span>TIMELESS DETAILS</span><strong>Finish the look</strong></div>
+            </div>
+            <div className="shop-float-card shop-float-card-audio">
+              <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=85" alt="Premium headphones" />
+              <div><span>TECH & SOUND</span><strong>Find your frequency</strong></div>
+            </div>
+            <div className="shop-hero-sticker"><Sparkles className="h-4 w-4"/> Curated for discovery</div>
+          </div>
+        </div>
+        {featureImageList?.length > 1 && <div className="absolute bottom-5 right-6 z-20 flex items-center gap-2">{featureImageList.map((slide,index)=><button key={slide?._id || index} type="button" onClick={()=>setCurrentSlide(index)} aria-label={`Show promotion ${index+1}`} className={`h-1.5 rounded-full transition-all ${index===currentSlide?"w-9 bg-white":"w-4 bg-white/40 hover:bg-white/70"}`} />)}</div>}
+      </section>
       <div className="border-b border-amber-100 bg-amber-50 px-4 py-3 text-center text-xs leading-5 text-amber-950">Some product links may be affiliate links. SHOP IT may earn a commission from qualifying purchases at no extra cost to you. Prices and availability are set by each merchant.</div>
 
       <section className="mx-auto max-w-7xl px-4 py-12 sm:py-14">
         <div className="mb-7 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-700">Explore your way</p><h2 className="mt-2 text-2xl font-black sm:text-3xl">Shop by category</h2><p className="mt-2 text-sm text-slate-500">Jump straight into the things you love.</p></div><Button variant="ghost" onClick={() => navigate("/shop/listing")} className="w-fit">View all products <ArrowRight className="ml-2 h-4 w-4" /></Button></div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {categoriesWithIcon.map((item) => <Card key={item.id} role="button" tabIndex={0} onClick={() => handleNavigateToListingPage(item, "category")} onKeyDown={(event) => event.key === "Enter" && handleNavigateToListingPage(item, "category")} className="group cursor-pointer rounded-2xl border-slate-200 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg"><CardContent className="p-4 sm:p-5"><span className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-700 transition group-hover:bg-blue-50 group-hover:text-blue-700"><item.icon className="h-5 w-5" /></span><h3 className="font-bold">{item.label}</h3><p className="mt-1 text-xs leading-5 text-slate-500">{item.note}</p></CardContent></Card>)}
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          {categoriesWithIcon.map((item) => <button key={item.id} type="button" onClick={() => handleNavigateToListingPage(item, "category")} className="shop-category-card group relative isolate min-h-[210px] overflow-hidden rounded-2xl text-left shadow-sm sm:min-h-[245px]"><img src={item.image} alt="" loading="lazy" className="absolute inset-0 -z-20 h-full w-full object-cover transition duration-700 group-hover:scale-110"/><div className="absolute inset-0 -z-10 bg-gradient-to-t from-slate-950/95 via-slate-950/25 to-transparent"/><span className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md"><item.icon className="h-4 w-4"/></span><div className="absolute inset-x-0 bottom-0 p-4 text-white sm:p-5"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-blue-200">Explore collection</p><h3 className="mt-1 text-xl font-extrabold">{item.label}</h3><p className="mt-1 text-xs text-white/75">{item.note}</p></div><span className="shop-category-arrow absolute bottom-5 right-4 flex h-9 w-9 translate-y-2 items-center justify-center rounded-full bg-white text-slate-950 opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100"><ArrowRight className="h-4 w-4"/></span></button>)}
         </div>
       </section>
 
@@ -129,6 +154,8 @@ function ShoppingHome() {
           {brandsWithIcon.map((brand) => <button key={brand.id} type="button" onClick={() => handleNavigateToListingPage(brand, "brand")} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700"><brand.icon className="h-5 w-5" /></span><span className="font-semibold">{brand.label}</span></button>)}
         </div>
       </section>
+
+      <PersonalizedSections variant="home" />
 
       <section className="border-y border-slate-100 bg-slate-50 px-4 py-12 sm:py-14">
         <div className="mx-auto max-w-7xl">

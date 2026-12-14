@@ -11,8 +11,9 @@ import { Label } from "../ui/label";
 import StarRatingComponent from "../common/star-rating";
 import { useEffect, useState } from "react";
 import { addReview, getReviews } from "@/store/shop/review-slice";
+import { fetchPersonalization, trackRecentlyViewed } from "@/store/shop/personalization-slice";
 
-const apiBase = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const apiBase = import.meta.env.PROD ? "/api" : (import.meta.env.VITE_API_URL || "http://localhost:5000/api");
 const formatPrice = (amount) => new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: 0,
 }).format(Number(amount) || 0);
@@ -65,8 +66,12 @@ function ProductDetailsDialog({ open, setOpen, productDetails }) {
   }
 
   useEffect(() => {
-    if (productDetails && !isAffiliate) dispatch(getReviews(productDetails._id));
-  }, [productDetails, isAffiliate, dispatch]);
+    if (!productDetails?._id) return;
+    if (!isAffiliate) dispatch(getReviews(productDetails._id));
+    dispatch(trackRecentlyViewed(productDetails._id)).then((result) => {
+      if (result.meta.requestStatus === "fulfilled") dispatch(fetchPersonalization());
+    });
+  }, [productDetails?._id, isAffiliate, dispatch]);
 
   const averageReview = reviews?.length
     ? reviews.reduce((sum, item) => sum + item.reviewValue, 0) / reviews.length : 0;
