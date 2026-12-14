@@ -26,15 +26,16 @@ function SearchProducts() {
   const { toast } = useToast();
   useEffect(() => {
     if (keyword && keyword.trim() !== "" && keyword.trim().length > 3) {
-      setTimeout(() => {
+      const timeoutId = window.setTimeout(() => {
         setSearchParams(new URLSearchParams(`?keyword=${keyword}`));
         dispatch(getSearchResults(keyword));
       }, 1000);
-    } else {
-      setSearchParams(new URLSearchParams(`?keyword=${keyword}`));
-      dispatch(resetSearchResults());
+      return () => window.clearTimeout(timeoutId);
     }
-  }, [keyword]);
+
+    setSearchParams(new URLSearchParams(`?keyword=${keyword}`));
+    dispatch(resetSearchResults());
+  }, [keyword, dispatch, setSearchParams]);
 
   function handleAddtoCart(getCurrentProductId, getTotalStock) {
     console.log(cartItems);

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -37,13 +37,13 @@ export default function StoreDashboard() {
   const storeLimit = stores[0]?.accountStoreLimit || 1;
   const canCreateStore = stores.length < storeLimit;
 
-  const loadProducts = async (storeId) => {
+  const loadProducts = useCallback(async (storeId) => {
     if (!storeId) { setProducts([]); return; }
     const response = await api.get("/saas/stores/" + storeId + "/products");
     setProducts(response.data.data || []);
-  };
+  }, []);
 
-  const loadStores = async (preferredStoreId = "") => {
+  const loadStores = useCallback(async (preferredStoreId = "") => {
     try {
       const response = await api.get("/saas/stores/mine");
       const ownedStores = response.data.data || [];
@@ -58,9 +58,9 @@ export default function StoreDashboard() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [activeStoreId, loadProducts]);
 
-  useEffect(() => { loadStores(); }, []);
+  useEffect(() => { loadStores(); }, [loadStores]);
 
   useEffect(() => {
     if (!activeStore) return;
