@@ -1,8 +1,7 @@
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
-  Airplay, BabyIcon, ChevronLeftIcon, ChevronRightIcon, CloudLightning, Dumbbell,
+  Airplay, BabyIcon, CloudLightning, Dumbbell,
   Heater, Images, Home, Laptop, Search, Shirt, ShirtIcon, ShoppingBasket,
   Sparkles, Store, UmbrellaIcon, WatchIcon, WashingMachine, ArrowRight, BadgeCheck
 } from "lucide-react";
