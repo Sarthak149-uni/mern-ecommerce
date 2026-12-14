@@ -12,7 +12,7 @@ const products = [
   ["Hydrating Skincare Essentials","beauty","Cetaphil",699,"https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=900&q=85","hydrating+skincare","Skincare category pick. Demo entry; check ingredients and pack size on the merchant page."],
   ["Modern Lounge Chair","home-kitchen","Home Centre",8499,"https://images.unsplash.com/photo-1503602642458-232111445657?w=900&q=85","modern+lounge+chair","Contemporary accent chair inspiration. Demo entry; verify dimensions and delivery with the merchant."],
   ["Smart Fitness Watch","electronics","boAt",2499,"https://images.unsplash.com/photo-1500917293891-ef795e70e1f6?w=900&q=85","smart+fitness+watch","Fitness-watch category pick. Demo entry; check compatibility and specifications with the merchant."],
-  ["Stainless Steel Kitchen Kettle","home-kitchen","Prestige",1299,"https://images.unsplash.com/photo-1570976447640-ac859083963f?w=900&q=85","stainless+steel+electric+kettle","Kitchen kettle category pick. Demo entry; verify capacity, power rating and warranty."],
+  ["Stainless Steel Kitchen Kettle","home-kitchen","Prestige",1299,"https://images.unsplash.com/photo-1597439651585-2f5b7e314e8f?auto=format&fit=crop&w=900&q=85","stainless+steel+electric+kettle","Kitchen kettle category pick. Demo entry; verify capacity, power rating and warranty."],
   ["Adjustable Dumbbell Set","sports","Fitness",3999,"https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=900&q=85","adjustable+dumbbell+set","Home-workout equipment category pick. Demo entry; confirm weight range and included components."],
   ["Compact Mirrorless Camera","electronics","Canon",54999,"https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=900&q=85","mirrorless+camera","Mirrorless camera category pick. Demo entry; verify exact model, lens and warranty with merchant."],
 ].map(([title,category,brand,price,image,query,description]) => ({
@@ -28,9 +28,15 @@ async function seed() {
   await mongoose.connect(process.env.MONGODB_URI);
   let inserted = 0;
   for (const product of products) {
+    const update = { $setOnInsert: product };
+    // Repair the previously mismatched kettle photo on existing demo catalogue rows
+    // without overwriting any other merchant/product fields.
+    if (product.title === "Stainless Steel Kitchen Kettle") {
+      update.$set = { image: product.image };
+    }
     const result = await Product.updateOne(
       { title: product.title, listingType: "affiliate" },
-      { $setOnInsert: product },
+      update,
       { upsert: true }
     );
     if (result.upsertedCount) inserted += 1;
