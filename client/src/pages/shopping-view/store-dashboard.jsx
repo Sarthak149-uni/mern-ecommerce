@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import SaasBilling from "@/components/shopping-view/saas-billing";
 import StoreAnalytics from "@/components/shopping-view/store-analytics";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const API_BASE_URL = import.meta.env.PROD ? "/api" : (import.meta.env.VITE_API_URL || "http://localhost:5000/api");
 const api = axios.create({ baseURL: API_BASE_URL, withCredentials: true });
 const emptyProduct = {
   title: "", description: "", category: "electronics", brand: "", image: "",
@@ -54,7 +54,7 @@ export default function StoreDashboard() {
       setActiveStoreId(nextStoreId);
       await loadProducts(nextStoreId);
     } catch (requestError) {
-      setError(requestError.response?.data?.message || "Unable to load your store workspace.");
+      setError(requestError.response?.status === 401 ? "Your session could not be verified. Please sign in again, then reopen your store workspace." : requestError.response?.data?.message || "Unable to load your store workspace.");
     } finally {
       setLoading(false);
     }
@@ -86,7 +86,7 @@ export default function StoreDashboard() {
       await loadStores(result.data.data.store._id);
       setMessage("Your new storefront has been created.");
     } catch (requestError) {
-      setError(requestError.response?.data?.message || "Unable to create another store.");
+      setError(requestError.response?.status === 401 ? "Your session has expired. Sign in again to create a storefront." : requestError.response?.data?.message || "Unable to create another store.");
     } finally { setCreatingStore(false); }
   };
 

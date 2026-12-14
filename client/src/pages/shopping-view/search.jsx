@@ -16,9 +16,9 @@ import { useDispatch, useSelector } from "react-redux";
 import { useSearchParams } from "react-router-dom";
 
 function SearchProducts() {
-  const [keyword, setKeyword] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [keyword, setKeyword] = useState(() => searchParams.get("keyword") || "");
   const [openDetailsDialog, setOpenDetailsDialog] = useState(false);
-  const [, setSearchParams] = useSearchParams();
   const dispatch = useDispatch();
   const { searchResults, isLoading } = useSelector((state) => state.shopSearch);
   const { productDetails } = useSelector((state) => state.shopProducts);
